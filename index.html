@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1023,7 +1023,8 @@
       white-space: nowrap; color: #d6e5f5 !important;
     }
     html[data-theme="light"] .forecast-date { color: #334155 !important; }
-</style>
+    .bottom-nav, .bottom-nav .nav-btn, [data-enerji-sub] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+  </style>
 
   <style id="weather-synced-background">
     html[data-weather-bg] .app-shell {
@@ -1700,13 +1701,13 @@
     .life-advice-header h2 svg, .life-advice-header h2 i { width: 1rem; height: 1rem; color: var(--accent); flex-shrink: 0; }
     .life-advice-badge { padding: 0.16rem 0.55rem; border-radius: 999px; font-size: 0.66rem; font-weight: 700; border: 1px solid var(--badge-border); color: var(--badge-text); background: var(--badge-bg); }
     .life-advice-badge[data-level="normal"] { --badge-bg: rgba(16,185,129,.16); --badge-border: rgba(16,185,129,.38); --badge-text: #6ee7b7; }
-    .life-advice-badge[data-level="cold"], .life-advice-badge[data-level="wet"] { --badge-bg: rgba(14,165,233,.16); --badge-border: rgba(14,165,233,.40); --badge-text: #7dd3fc; }
+    .life-advice-badge[data-level="cold"], .life-advice-badge[data-level="wet"] { --badge-bg: rgba(245,158,11,.17); --badge-border: rgba(245,158,11,.40); --badge-text: #fcd34d; }
     .life-advice-badge[data-level="warn"], .life-advice-badge[data-level="warm"] { --badge-bg: rgba(245,158,11,.17); --badge-border: rgba(245,158,11,.40); --badge-text: #fcd34d; }
-    .life-advice-badge[data-level="danger"] { --badge-bg: rgba(244,63,94,.16); --badge-border: rgba(244,63,94,.40); --badge-text: #fda4af; }
+    .life-advice-badge[data-level="danger"] { --badge-bg: rgba(245,158,11,.26); --badge-border: rgba(252,211,77,.80); --badge-text: #fde68a; }
     html[data-theme="light"] .life-advice-badge[data-level="normal"] { --badge-text: #065f46; }
     html[data-theme="light"] .life-advice-badge[data-level="cold"], html[data-theme="light"] .life-advice-badge[data-level="wet"] { --badge-text: #075985; }
     html[data-theme="light"] .life-advice-badge[data-level="warn"], html[data-theme="light"] .life-advice-badge[data-level="warm"] { --badge-text: #92400e; }
-    html[data-theme="light"] .life-advice-badge[data-level="danger"] { --badge-text: #9f1239; }
+    html[data-theme="light"] .life-advice-badge[data-level="danger"] { --badge-text: #92400e; }
     .life-advice-main { margin: 0.55rem 0 0; color: var(--text-primary); font-size: 0.82rem; font-weight: 650; line-height: 1.4; }
     .life-advice-detail { margin: 0.25rem 0 0; color: var(--text-secondary); font-size: 0.73rem; line-height: 1.45; }
     .life-advice-detail:empty { display: none; }
@@ -5698,6 +5699,7 @@
       if (isEnerji) {
         try { localStorage.setItem('hk_enerji_subtab_v1', nav); } catch (_) {}
       }
+      const _prevNav = state.activeNav;
       state.activeNav = nav;
       document.body.classList.toggle('subtab-active', nav !== 'hava');
       ['hava','oneriler','konfor','ayarlar'].forEach((n) => {
@@ -5717,10 +5719,10 @@
         _navInd.style.transform = `translate3d(${_idx * 100}%, 0, 0)`;
       }
       if (nav === 'konfor' && typeof renderBillHistory === 'function') renderBillHistory();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (_prevNav !== nav) window.scrollTo(0, 0);
     }
     document.querySelectorAll('[data-enerji-sub]').forEach((b) => {
-      b.addEventListener('click', () => switchNav(b.dataset.enerjiSub));
+      b.addEventListener('click', (e) => { switchNav(b.dataset.enerjiSub); e.currentTarget.blur(); });
     });
 
     function switchComfortTab(tab) {
@@ -6904,7 +6906,7 @@
     });
     qSel.addEventListener('change', (e) => selectCity(e.target.value));
 
-    document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => switchNav(b.dataset.nav)));
+    document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', (e) => { switchNav(b.dataset.nav); e.currentTarget.blur(); }));
     document.querySelectorAll('[data-comfort-tab]').forEach((b) => b.addEventListener('click', () => switchComfortTab(b.dataset.comfortTab)));
     function findNearestProvinceKey(lat, lon) {
       let bestKey = 'ankara', bestDist = Infinity;
@@ -7594,36 +7596,36 @@
     function renderSmartAlertBanner(day) {
       const isLightTheme = document.documentElement.getAttribute('data-theme') === 'light';
       const ALERT_ICON_SVGS = {
-      storm:         '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg>',
-      snow:          '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>',
-      rain:          '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v2"/><path d="M12 20v2"/><path d="M16 19v2"/></svg>',
-      upcoming_rain: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10.06 10.06 0 0 0-20 0Z"/><path d="M12 12v8a2 2 0 0 0 4 0"/><path d="M12 2v1"/></svg>',
-      black_ice:     '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
-      wind:          '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>',
-      temp_drop:     '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/><path d="m18 9 2 2 2-2"/><path d="M20 4v7"/></svg>',
-      heat:          '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>',
-      wind_chill:    '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M14 16h2l1.5 2.5L19 16"/></svg>',
-      fog:           '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 17H7"/><path d="M17 21H9"/></svg>',
-      high_humidity: '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>',
-      aqi:           '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
-      uv:            '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
-      frost:         '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
+      storm:         '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg>',
+      snow:          '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>',
+      rain:          '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v2"/><path d="M12 20v2"/><path d="M16 19v2"/></svg>',
+      upcoming_rain: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10.06 10.06 0 0 0-20 0Z"/><path d="M12 12v8a2 2 0 0 0 4 0"/><path d="M12 2v1"/></svg>',
+      black_ice:     '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+      wind:          '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>',
+      temp_drop:     '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/><path d="m18 9 2 2 2-2"/><path d="M20 4v7"/></svg>',
+      heat:          '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>',
+      wind_chill:    '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M14 16h2l1.5 2.5L19 16"/></svg>',
+      fog:           '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 17H7"/><path d="M17 21H9"/></svg>',
+      high_humidity: '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>',
+      aqi:           '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+      uv:            '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+      frost:         '<svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
       };
       const ALERT_STYLES = {
-      storm:         { bg: 'rgba(139,92,246,0.18)', border: 'rgba(196,181,253,0.48)', icon: isLightTheme ? '#6d28d9' : '#fde047' },
-      snow:          { bg: 'rgba(56,189,248,0.16)', border: 'rgba(125,211,252,0.46)', icon: isLightTheme ? '#0284c7' : '#7dd3fc' },
-      rain:          { bg: 'rgba(14,165,233,0.16)', border: 'rgba(56,189,248,0.46)',  icon: isLightTheme ? '#0369a1' : '#38bdf8' },
-      upcoming_rain: { bg: 'rgba(14,165,233,0.16)', border: 'rgba(56,189,248,0.46)',  icon: isLightTheme ? '#0284c7' : '#38bdf8' },
-      black_ice:     { bg: 'rgba(245,158,11,0.18)', border: 'rgba(251,191,36,0.48)',  icon: isLightTheme ? '#b45309' : '#fcd34d' },
-      wind:          { bg: 'rgba(20,184,166,0.15)', border: 'rgba(94,234,212,0.44)',  icon: isLightTheme ? '#0f766e' : '#5eead4' },
-      temp_drop:     { bg: 'rgba(245,158,11,0.18)', border: 'rgba(251,191,36,0.48)',  icon: isLightTheme ? '#b45309' : '#fcd34d' },
-      heat:          { bg: 'rgba(249,115,22,0.16)', border: 'rgba(253,186,116,0.46)', icon: isLightTheme ? '#c2410c' : '#fb923c' },
-      wind_chill:    { bg: 'rgba(20,184,166,0.15)', border: 'rgba(94,234,212,0.44)',  icon: isLightTheme ? '#0f766e' : '#5eead4' },
-      fog:           { bg: 'rgba(148,163,184,0.18)',border: 'rgba(148,163,184,0.45)', icon: isLightTheme ? '#475569' : '#cbd5e1' },
-      high_humidity: { bg: 'rgba(59,130,246,0.15)', border: 'rgba(96,165,250,0.44)',  icon: isLightTheme ? '#1d4ed8' : '#93c5fd' },
-      aqi:           { bg: 'rgba(244,63,94,0.15)',  border: 'rgba(251,113,133,0.44)', icon: isLightTheme ? '#be123c' : '#fda4af' },
-      uv:            { bg: 'rgba(245,158,11,0.18)', border: 'rgba(252,211,77,0.48)',  icon: isLightTheme ? '#b45309' : '#fbbf24' },
-      frost:         { bg: 'rgba(245,158,11,0.18)', border: 'rgba(251,191,36,0.48)',  icon: isLightTheme ? '#b45309' : '#fcd34d' }
+      storm:         { bg: isLightTheme ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.28)', border: isLightTheme ? 'rgba(217,119,6,0.80)' : 'rgba(252,211,77,0.90)', icon: isLightTheme ? '#92400e' : '#fde68a' },
+      snow:          { bg: isLightTheme ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.28)', border: isLightTheme ? 'rgba(217,119,6,0.80)' : 'rgba(252,211,77,0.90)', icon: isLightTheme ? '#92400e' : '#fde68a' },
+      rain:          { bg: isLightTheme ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.28)', border: isLightTheme ? 'rgba(217,119,6,0.80)' : 'rgba(252,211,77,0.90)', icon: isLightTheme ? '#92400e' : '#fde68a' },
+      upcoming_rain: { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' },
+      black_ice:     { bg: isLightTheme ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.28)', border: isLightTheme ? 'rgba(217,119,6,0.80)' : 'rgba(252,211,77,0.90)', icon: isLightTheme ? '#92400e' : '#fde68a' },
+      wind:          { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' },
+      temp_drop:     { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' },
+      heat:          { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' },
+      wind_chill:    { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' },
+      fog:           { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' },
+      high_humidity: { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' },
+      aqi:           { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' },
+      uv:            { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' },
+      frost:         { bg: isLightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.16)', border: isLightTheme ? 'rgba(217,119,6,0.45)' : 'rgba(251,191,36,0.42)', icon: isLightTheme ? '#b45309' : '#fcd34d' }
       };
       const heroBox = document.getElementById('smartAlertBanner');
       const heroTxt = document.getElementById('smartAlertText');
@@ -7747,17 +7749,10 @@
           const st = ALERT_STYLES[top[0].key] || ALERT_STYLES.frost;
           heroBox.style.background = st.bg;
           heroBox.style.borderColor = st.border;
-          if (heroIcon) {
-            heroIcon.innerHTML = ALERT_ICON_SVGS[top[0].key] || ALERT_ICON_SVGS.frost;
-            heroIcon.style.color = st.icon;
-          }
-          if (top.length === 1) {
-            heroTxt.textContent = top[0].text;
-          } else {
-            heroTxt.innerHTML = top.map((a, i) =>
-              `<div class="flex items-start gap-1.5">${i === 0 ? '' : `<span class="shrink-0 mt-[1px] inline-flex" style="color:${(ALERT_STYLES[a.key] || st).icon};width:13px;height:13px;">${ALERT_ICON_SVGS[a.key] || ''}</span>`}<span>${a.text}</span></div>`
-            ).join('');
-          }
+          if (heroIcon) heroIcon.style.display = 'none';
+          heroTxt.innerHTML = top.map((a) =>
+            `<div class="flex items-start gap-2"><span class="shrink-0 mt-[1px] inline-flex" style="color:${(ALERT_STYLES[a.key] || st).icon};width:18px;height:18px;">${ALERT_ICON_SVGS[a.key] || ALERT_ICON_SVGS.frost}</span><span>${a.text}</span></div>`
+          ).join('');
           heroBox.classList.remove('hidden');
         }
       }
@@ -7769,8 +7764,8 @@
       const m = pctText.match(/%(\d+)/);
       const pct = m ? Number(m[1]) : 0;
       if (pct >= 100) {
-        box.style.background = 'rgba(244,63,94,0.16)';
-        box.style.borderColor = 'rgba(251,113,133,0.48)';
+        box.style.background = 'rgba(245,158,11,0.28)';
+        box.style.borderColor = 'rgba(252,211,77,0.90)';
         txt.textContent = `Doğalgaz Kademe-1 limitinin %${pct}'ine ulaştın. Bu dönemin tüketimi Kademe-2 tarifesinden etkilenebilir.`;
         box.classList.remove('hidden');
       } else if (pct >= 80) {
@@ -7845,7 +7840,7 @@
     }
     function getActiveTier1LimitM3() {
       try {
-        const txt = document.getElementById('meterLimitLabel')?.textContent || document.getElementById('botasLimitVal')?.textContent || '';
+        const txt = document.getElementById('botasLimitValue')?.textContent || '';
         const m = txt.match(/(\d[\d.,]*)\s*m/i);
         if (m) {
           const val = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
@@ -7854,8 +7849,8 @@
         const cityKey = state?.selectedBotasCityKey;
         const cInfo = (typeof BOTAS_CITIES !== 'undefined' && cityKey) ? BOTAS_CITIES[cityKey] : null;
         const month = new Date().getMonth() + 1;
-        if (cInfo && Array.isArray(cInfo.monthlyLimits) && cInfo.monthlyLimits[month - 1]) {
-          return Number(cInfo.monthlyLimits[month - 1]);
+        if (cInfo && Array.isArray(cInfo.months) && cInfo.months[month - 1]) {
+          return Number(cInfo.months[month - 1]);
         }
       } catch (_) {}
       return null;
