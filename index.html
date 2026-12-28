@@ -450,19 +450,6 @@
     }
     #cityScrollArea::-webkit-scrollbar { width: 6px; }
     #cityScrollArea::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
-    #cityModal > div {
-      width: min(32rem, calc(100vw - 2rem));
-      max-height: calc(100dvh - 2rem);
-      box-sizing: border-box;
-    }
-    #cityScrollArea {
-      scrollbar-gutter: stable;
-      padding-right: 10px;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-    }
-    #cityScrollArea::-webkit-scrollbar { width: 6px; }
-    #cityScrollArea::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
 
     .brand-accent { color: #67e8f9; }
     html[data-theme="light"] .brand-accent {
@@ -5709,12 +5696,22 @@
     function buildForecastUrl(lat, lon) {
       const params = new URLSearchParams({
         latitude: String(lat), longitude: String(lon), timezone: 'auto', forecast_days: '10',
-        models: 'best_match',
+        models: 'ecmwf_ifs',
         current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,rain,showers,snowfall,pressure_msl,cloud_cover',
         hourly: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,rain,showers,snowfall,weather_code,uv_index,pressure_msl,visibility,dew_point_2m,cloud_cover,wind_direction_10m,wind_speed_10m,wind_gusts_10m',
         daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,rain_sum,showers_sum,snowfall_sum,precipitation_hours,uv_index_max,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset'
       });
       return 'https://api.open-meteo.com/v1/forecast?' + params.toString();
+    }
+
+    async function fetchUvSupplement(lat, lon) {
+      try {
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon
+          + '&hourly=uv_index&daily=uv_index_max&forecast_days=10&timezone=auto';
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (_) { return null; }
     }
 
     // Türkiye için daha isabetli yağış tahmini: ECMWF IFS (0.55) + DWD ICON (0.45) çoklu model uzlaşımı
@@ -5790,14 +5787,23 @@
       try {
         fetchAirQuality(info.lat, info.lon);
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${info.lat}&longitude=${info.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,pressure_msl,dew_point_2m,cloud_cover&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,precipitation_probability,precipitation,uv_index,visibility,pressure_msl,cloud_cover,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,relative_humidity_2m_max,wind_speed_10m_max,wind_gusts_10m_max,precipitation_probability_max,precipitation_sum,uv_index_max&forecast_days=10&timezone=auto`;
-        const [res, precipEns] = await Promise.all([
+        const [res, precipEns, uvSup] = await Promise.all([
           fetch(buildForecastUrl(info.lat, info.lon)),
-          fetchPrecipEnsemble(info.lat, info.lon)
+          fetchPrecipEnsemble(info.lat, info.lon),
+          fetchUvSupplement(info.lat, info.lon)
         ]);
         if (!res.ok) { markWeatherFailed(weatherKey(info.lat, info.lon)); return; }
         window._precipEnsemble = precipEns;
         window._precipEnsembleKey = weatherKey(info.lat, info.lon);
         const data = await res.json(); if (weatherRequestKey !== weatherKey(info.lat, info.lon)) return;
+        if (uvSup) {
+          if (data.hourly && Array.isArray(uvSup.hourly?.uv_index)) {
+            data.hourly.uv_index = (data.hourly.uv_index || []).map((v, i) => v ?? uvSup.hourly.uv_index[i] ?? null);
+          }
+          if (data.daily && Array.isArray(uvSup.daily?.uv_index_max)) {
+            data.daily.uv_index_max = (data.daily.uv_index_max || []).map((v, i) => v ?? uvSup.daily.uv_index_max[i] ?? null);
+          }
+        }
         const curW = mapWmoCode(data.current.weather_code);
         const now = new Date();
         state.weather.updatedAt = `${now.getDate()} ${MONTH_SHORT[now.getMonth()]}, ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -7187,14 +7193,23 @@
 
       try {
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,pressure_msl,dew_point_2m,cloud_cover&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,precipitation_probability,precipitation,uv_index,visibility,pressure_msl,cloud_cover,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,relative_humidity_2m_max,wind_speed_10m_max,wind_gusts_10m_max,precipitation_probability_max,precipitation_sum,uv_index_max&forecast_days=10&timezone=auto`;
-        const [res, precipEns] = await Promise.all([
+        const [res, precipEns, uvSup] = await Promise.all([
           fetch(buildForecastUrl(lat, lon)),
-          fetchPrecipEnsemble(lat, lon)
+          fetchPrecipEnsemble(lat, lon),
+          fetchUvSupplement(lat, lon)
         ]);
         if (!res.ok) { markWeatherFailed(weatherKey(lat, lon)); return; }
         window._precipEnsemble = precipEns;
         window._precipEnsembleKey = weatherKey(lat, lon);
         const data = await res.json(); if (weatherRequestKey !== weatherKey(lat, lon)) return;
+        if (uvSup) {
+          if (data.hourly && Array.isArray(uvSup.hourly?.uv_index)) {
+            data.hourly.uv_index = (data.hourly.uv_index || []).map((v, i) => v ?? uvSup.hourly.uv_index[i] ?? null);
+          }
+          if (data.daily && Array.isArray(uvSup.daily?.uv_index_max)) {
+            data.daily.uv_index_max = (data.daily.uv_index_max || []).map((v, i) => v ?? uvSup.daily.uv_index_max[i] ?? null);
+          }
+        }
         const curW = mapWmoCode(data.current.weather_code);
         const now = new Date();
         state.weather.updatedAt = `${now.getDate()} ${MONTH_SHORT[now.getMonth()]}, ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -8916,7 +8931,8 @@
     const firstDate = state.weather.daily[0]?.isoDate || all?.times?.[0]?.slice(0,10);
     if (!Number.isFinite(base) || !firstDate) return;
     const localDate = new Date(base + Math.max(0, Date.now()-weatherSavedAt)).toISOString().slice(0,10);
-    if (localDate === firstDate || Date.now()-lastAttempt < 900000) return;
+    if (Date.now()-lastAttempt < 60000) return;
+    if (localDate === firstDate && Date.now()-weatherSavedAt < 900000) return;
     const city = BOTAS_CITIES[state.selectedBotasCityKey] || BOTAS_CITIES.ankara;
     const lat = state.activeLat ?? city.lat, lon = state.activeLon ?? city.lon;
     const limit = state.customLimit, price = state.customRetailPrice;
