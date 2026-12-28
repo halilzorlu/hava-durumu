@@ -1023,7 +1023,9 @@
       white-space: nowrap; color: #d6e5f5 !important;
     }
     html[data-theme="light"] .forecast-date { color: #334155 !important; }
-    .bottom-nav, .bottom-nav .nav-btn, [data-enerji-sub] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+      .bottom-nav, .bottom-nav .nav-btn, [data-enerji-sub] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   </style>
 
   <style id="weather-synced-background">
@@ -9018,5 +9020,10 @@
       updateState();
     })();
   </script>
+<script>
+document.addEventListener('contextmenu', function (e) {
+  if (!e.target.closest('input, textarea, select, [contenteditable="true"]')) e.preventDefault();
+});
+</script>
 </body>
 </html>
