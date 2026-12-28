@@ -34,18 +34,13 @@ async function getSavedPrefs() {
 }
 
 function estimateKombiWater(temp, boilerType = 'condensing', insulation = 'medium') {
-  if (temp >= 18) return 0;
-  let base = 42;
-  if (temp <= -5) base = 60;
-  else if (temp <= 0) base = 55;
-  else if (temp <= 5) base = 50;
-  else if (temp <= 10) base = 45;
-  else if (temp <= 14) base = 40;
-  else base = 36;
-  if (insulation === 'poor') base += 5;
-  else if (insulation === 'good') base -= 4;
-  if (boilerType === 'standard') base += 3;
-  return Math.max(30, Math.min(75, Math.round(base)));
+  // index.html computeRecommendations ile aynı formül
+  if (temp > 19) return 0;
+  const insOff = insulation === 'good' ? -3 : insulation === 'poor' ? 5 : 0;
+  if (boilerType === 'conventional' || boilerType === 'standard') {
+    return Math.min(68, Math.max(50, Math.round(58 - 0.8 * temp) + insOff));
+  }
+  return Math.min(70, Math.max(35, Math.round(55 - temp) + insOff));
 }
 
 function weatherLabelFromCode(code) {
@@ -140,8 +135,8 @@ function detectImportantAlert(d, prefs) {
     return { tag: 'hk-alert-fog', critical: false, text: 'Sisli hava — görüş mesafesi düşük olabilir.' };
   }
 
-  // 7) Kombi ısınma hatırlatması (18°C ve üzeri)
-  if (Number.isFinite(curTemp) && curTemp >= 18) {
+  // 7) Kombi ısınma hatırlatması (19°C üzeri, uygulama ile aynı eşik)
+  if (Number.isFinite(curTemp) && curTemp > 19) {
     return { tag: 'hk-alert-warm', critical: false, text: `Hava ısındı (${Math.round(curTemp)}°C), kombiyi kapatabilirsin.` };
   }
 

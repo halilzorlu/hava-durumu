@@ -82,6 +82,8 @@ function detectImportantEventKey(d, alerts = {}, nowMinutes = 720) {
     const todayMin = Number(daily.temperature_2m_min?.[0]);
     const tomMin = Number(daily.temperature_2m_min?.[1]);
     const drop = Number.isFinite(todayMin) && Number.isFinite(tomMin) ? (todayMin - tomMin) : 0;
+    // Sessiz saatlerde yalnızca şiddetli don (-5°C ve altı) bildirilir
+    if (quiet && !(Number.isFinite(curTemp) && curTemp <= -5)) return null;
     if ((Number.isFinite(curTemp) && curTemp <= 0) || drop >= 5) return 'freeze';
   }
 
@@ -100,10 +102,10 @@ function detectImportantEventKey(d, alerts = {}, nowMinutes = 720) {
   }
 
   if (alerts.wind !== false && (curWind >= 35 || curGust >= 50)) return 'wind';
-  if ([45, 48].includes(curCode)) return 'fog';
+  if (alerts.fog !== false && [45, 48].includes(curCode)) return 'fog';
 
-  // Kombi tasarruf / ısınma hatırlatması (18°C ve üzeri)
-  if (Number.isFinite(curTemp) && curTemp >= 18) return 'warm_kombi';
+  // Kombi tasarruf / ısınma hatırlatması (19°C üzeri, uygulama ile aynı eşik)
+  if (alerts.warm_kombi !== false && Number.isFinite(curTemp) && curTemp > 19) return 'warm_kombi';
 
   return null;
 }
@@ -120,6 +122,7 @@ export default {
       if (request.method !== 'POST') return withCors(new Response('Bulunamadı', { status: 404 }));
       const body = await request.json();
       const endpoint = body.subscription?.endpoint;
+      if (!endpoint) return withCors(new Response('Geçersiz abonelik', { status: 400 }));
       const url = new URL(endpoint);
       if (url.protocol !== 'https:' || !HOSTS.test(url.hostname)) {
         return withCors(new Response('Geçersiz abonelik', { status: 400 }));
