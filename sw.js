@@ -9,6 +9,26 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+// İnternet varsa güncelini al, yoksa kayıtlı kopyayı göster
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+  const isAsset = url.origin === self.location.origin || ['script', 'style', 'font'].includes(req.destination);
+  if (req.method !== 'GET' || !isAsset) return;
+  event.respondWith((async () => {
+    const cache = await caches.open('hk-app-v1');
+    try {
+      const res = await fetch(req);
+      if (res.ok || res.type === 'opaque') await cache.put(req, res.clone()).catch(() => {});
+      return res;
+    } catch (err) {
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      throw err;
+    }
+  })());
+});
+
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SAVE_PUSH_PREFS' && event.data.prefs) {
     event.waitUntil(
@@ -33,14 +53,14 @@ async function getSavedPrefs() {
   return { city: 'Ankara', lat: 39.9334, lon: 32.8597, boilerType: 'condensing', insulation: 'medium' };
 }
 
-function estimateKombiWater(temp, boilerType = 'condensing', insulation = 'medium') {
+function estimateKombiWater(temp, boilerType = 'condensing', insulation = 'medium', windOff = 0) {
   // index.html computeRecommendations ile aynı formül
   if (temp > 19) return 0;
   const insOff = insulation === 'good' ? -3 : insulation === 'poor' ? 5 : 0;
   if (boilerType === 'conventional' || boilerType === 'standard') {
-    return Math.min(68, Math.max(50, Math.round(58 - 0.8 * temp) + insOff));
+    return Math.min(68, Math.max(50, Math.round(58 - 0.8 * temp) + insOff + windOff));
   }
-  return Math.min(70, Math.max(35, Math.round(55 - temp) + insOff));
+  return Math.min(70, Math.max(35, Math.round(55 - temp) + insOff + windOff));
 }
 
 function weatherLabelFromCode(code) {
@@ -189,9 +209,17 @@ self.addEventListener('push', (event) => {
         const d = await r.json();
         const t = Math.round(d.current?.temperature_2m ?? 0);
         const cond = weatherLabelFromCode(d.current?.weather_code);
-        const w = estimateKombiWater(t, prefs.boilerType, prefs.insulation);
+        const w = estimateKombiWater(t, prefs.boilerType, prefs.insulation,
+          (d.current?.wind_speed_10m >= 25 || d.current?.wind_gusts_10m >= 40) ? 2 : 0);
         const kombiText = w === 0 ? 'Kombi: Kapalı' : `Kombi: ${w}°C`;
-        const alert = detectImportantAlert(d, prefs);
+        let alert = detectImportantAlert(d, prefs);
+        // Isınma hatırlatması yalnızca bir kez; hava 14°C altına inince yeniden kurulur
+        const cache = await caches.open(PREFS_CACHE);
+        if (t <= 14) await cache.delete('/__hk_warm__');
+        if (alert?.tag === 'hk-alert-warm') {
+          if (prefs.alertWarm === false || await cache.match('/__hk_warm__')) alert = null;
+          else await cache.put('/__hk_warm__', new Response('1'));
+        }
         const yDiff = getYesterdayDiffText(d.daily);
 
         if (alert) {

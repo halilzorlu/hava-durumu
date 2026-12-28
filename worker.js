@@ -48,6 +48,7 @@ const COOLDOWN_MS = {
 };
 
 function canSendAlert(sent, evKey, day, nowMs) {
+  if (evKey === 'warm_kombi') return !sent.warm_active;
   const markKey = `alert_${evKey}`;
   const prev = sent[markKey];
   if (!prev) return true;
@@ -60,6 +61,7 @@ function canSendAlert(sent, evKey, day, nowMs) {
 }
 
 function recordAlertSent(sent, evKey, day, nowMs) {
+  if (evKey === 'warm_kombi') { sent.warm_active = true; return; }
   const markKey = `alert_${evKey}`;
   sent[markKey] = COOLDOWN_MS[evKey] ? nowMs : day;
 }
@@ -189,6 +191,7 @@ export default {
               const wr = await fetch(wUrl);
               if (wr.ok) {
                 const wd = await wr.json();
+                if (s.sent.warm_active && Number(wd.current?.temperature_2m) <= 14) { delete s.sent.warm_active; dirty = true; }
                 const evKey = detectImportantEventKey(wd, s.alerts || {}, now);
                 if (evKey && canSendAlert(s.sent, evKey, day, nowMs)) {
                   const r = await sendPush(s.endpoint, env);

@@ -4107,6 +4107,15 @@
                 <span class="switch-thumb"></span>
               </button>
             </div>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-semibold text-main">Kombiyi Kapatma</p>
+                <p class="text-[10px] text-muted-hk">Havalar ısındığında bir kez hatırlatır</p>
+              </div>
+              <button id="alertWarmToggle" type="button" class="switch-track on shrink-0" role="switch" aria-checked="true" aria-label="Kombiyi Kapatma Hatırlatması">
+                <span class="switch-thumb"></span>
+              </button>
+            </div>
             <label class="hidden" aria-hidden="true">
               <input id="pushWorkerUrlInput" type="hidden" value="https://hava-push.zorluhalil.workers.dev" />
             </label>
@@ -4304,6 +4313,7 @@
       weatherSavedAt = Date.now();
       weatherLoading = false;
       weatherFailed = false;
+      setTimeout(() => { try { if (pushWorkerUrl && state.notif.enabled) syncPushSubscription(false); } catch (_) {} }, 500);
       try {
         const cache = readWeatherCache();
         cache[key] = { weather: state.weather, sunrise: state.sunrise, sunset: state.sunset, savedAt: weatherSavedAt, lat, lon, cityKey: state.selectedBotasCityKey };
@@ -5293,12 +5303,9 @@
     function loadMeter() {
       try {
         const raw = localStorage.getItem('havakonfor_meter');
-        if (raw) return JSON.parse(raw);
+        if (raw) { const m = JSON.parse(raw); if (!(m.prev === 1240 && m.curr === 1324)) return m; }
       } catch (_) {}
-      const d = new Date();
-      d.setDate(d.getDate() - 12);
-      const iso = d.toISOString().slice(0, 10);
-      return { lastDate: iso, prev: 1240, curr: 1324 };
+      return { lastDate: '', prev: '', curr: '' };
     }
     state.meter = loadMeter();
 
@@ -5331,7 +5338,7 @@
       const used = Number.isFinite(prev) && Number.isFinite(curr) && curr >= prev ? (curr - prev) : 0;
 
       const startDt = state.meter.lastDate ? new Date(state.meter.lastDate + 'T12:00:00') : new Date(now.getFullYear(), monthIdx, 1);
-      const elapsedDays = Math.max(1, Math.min(daysInMonth, Math.round((now - startDt) / 86400000)));
+      const elapsedDays = Math.max(1, Math.round((now - startDt) / 86400000));
       const remainDays = Math.max(0, daysInMonth - elapsedDays);
 
       const defaultK = PROVINCE_K_FACTOR[state.selectedBotasCityKey] ?? 1.0;
@@ -5386,7 +5393,8 @@
 
       bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
       let limitNote = '';
-      if (usedSm3 > activeLimit) limitNote = 'Kademe 1 limitini aştın. Bu dönemin tüm tüketimi Kademe 2 fiyatından hesaplanır.';
+      if (elapsedDays > daysInMonth) limitNote = `Son okuman ${elapsedDays} gün önce. Tahmin, günlük ortalamana göre bir aylık hesaplandı.`;
+      else if (usedSm3 > activeLimit) limitNote = 'Kademe 1 limitini aştın. Bu dönemin tüm tüketimi Kademe 2 fiyatından hesaplanır.';
       else if (elapsedDays < 3) limitNote = 'Limit tahmini için son faturadan itibaren en az 3 gün geçmeli.';
       else if (over) {
         const hit = new Date(startDt); hit.setDate(hit.getDate() + Math.ceil(activeLimit / (dailyAvg * kFactor)));
@@ -5420,6 +5428,16 @@
         advice.textContent = `Harika! Bu hızla Kademe 1 limitinin altında kalıyorsun. Kalan ${remainDays} günde ${fmtNum(Math.max(0, activeLimit - used), 0)} m³ güvenli payın var.`;
       }
       if (limitNote) advice.textContent = limitNote;
+      if (mTariffEl) mTariffEl.textContent += now.getFullYear() > 2026
+        ? ' · Fiyatlar eski olabilir, faturandan kontrol et.'
+        : ' · Fiyatlar elle girildi, kendiliğinden güncellenmez.';
+      if (!state.meter.lastDate || state.meter.prev === '' || state.meter.curr === '') {
+        ['meterUsedM3','meterUsedKwh','meterDailyAvg','meterProjM3','meterProjKwh','meterProjBill','meterProjPrice','meterPctText'].forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = '—'; });
+        badge.textContent = 'Bilgi bekleniyor';
+        document.getElementById('meterDaysText').textContent = '';
+        bar.style.width = '0%';
+        advice.textContent = 'Sayaç bilgini gir: son okuma tarihi, eski ve yeni sayaç değeri.';
+      }
     }
 
     // --- CITY DIRECTORY (81 İL) ---
@@ -6380,7 +6398,14 @@
       renderEnergyContext(rec);
       const _gm = window._comfortMode || 'home';
       const _gasRoom = rec.kombiRoom === null ? null : Math.max(_gm === 'away' ? 16 : 17, rec.kombiRoom + (_gm === 'away' ? -4 : _gm === 'sleep' ? -3 : 0));
-      const botas = computeBotas(temp, _gasRoom, rec.kombiWater === 0 ? 0 : rec.kombiWater + (_gm === 'away' ? -8 : _gm === 'sleep' ? -5 : 0));
+      // Aylık tahmin: anlık sıcaklık yerine önümüzdeki günlerin ortalaması
+      const _days = (state.weather.daily || []).map((d) => (d.max + d.min) / 2).filter(Number.isFinite);
+      const _avg = _days.length ? _days.reduce((a, b) => a + b, 0) / _days.length : temp;
+      const _room = _avg <= -2 ? 22 : _avg <= 7 ? 21 : _avg <= 14 ? 20.5 : _avg <= 19 ? 20 : null;
+      const _mRoom = _room === null ? null : Math.max(_gm === 'away' ? 16 : 17, _room + (_gm === 'away' ? -4 : _gm === 'sleep' ? -3 : 0));
+      const _ins = state.insulation === 'good' ? -3 : state.insulation === 'poor' ? 5 : 0;
+      const _w = _room === null ? 0 : (state.boilerType === 'conventional' ? Math.min(68, Math.max(50, Math.round(58 - 0.8 * _avg) + _ins)) : Math.min(70, Math.max(35, Math.round(55 - _avg) + _ins))) + (_gm === 'away' ? -8 : _gm === 'sleep' ? -5 : 0);
+      const botas = computeBotas(_avg, _mRoom, _w);
 
       // Hero
       const _hcEl = document.getElementById('heroCityName');
@@ -6761,7 +6786,7 @@
       nt.setAttribute('aria-checked', String(state.notif.enabled));
       document.getElementById('notifMorningInput').value = state.notif.morning;
       document.getElementById('notifEveningInput').value = state.notif.evening;
-      [['alertPrecipToggle', 'alertPrecip'], ['alertFreezeToggle', 'alertFreeze'], ['alertWindToggle', 'alertWind']].forEach(([id, key]) => {
+      [['alertPrecipToggle', 'alertPrecip'], ['alertFreezeToggle', 'alertFreeze'], ['alertWindToggle', 'alertWind'], ['alertWarmToggle', 'alertWarm']].forEach(([id, key]) => {
         const el = document.getElementById(id);
         if (!el) return;
         const on = state.notif[key] !== false;
@@ -6820,6 +6845,7 @@
     async function checkDailyNotifications() {
       if (dailyNotificationBusy || document.hidden || !state.notif.enabled ||
           !('Notification' in window) || Notification.permission !== 'granted') return;
+      if (localStorage.getItem('hk_push_ok') === '1') return; // bildirimi sunucu gönderiyor
       const now = new Date();
       const date = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'),
         String(now.getDate()).padStart(2,'0')].join('-');
@@ -7418,6 +7444,7 @@
           alertPrecip: state.notif.alertPrecip !== false,
           alertFreeze: state.notif.alertFreeze !== false,
           alertWind: state.notif.alertWind !== false,
+          alertWarm: state.notif.alertWarm !== false,
         };
         reg.active?.postMessage({ type: 'SAVE_PUSH_PREFS', prefs });
       } catch (_) {}
@@ -7472,21 +7499,24 @@
               precip: state.notif.alertPrecip !== false,
               freeze: state.notif.alertFreeze !== false,
               wind: state.notif.alertWind !== false,
+              warm_kombi: state.notif.alertWarm !== false,
             },
             tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul',
             city: state.weather.locationName || info.name,
-            lat: info.lat,
-            lon: info.lon,
+            lat: state.activeLat ?? info.lat,
+            lon: state.activeLon ?? info.lon,
             boilerType: state.boilerType,
             insulation: state.insulation,
           }),
         });
         if (!res.ok) throw new Error('Sunucu yanıtı: ' + res.status);
+        localStorage.setItem('hk_push_ok', state.notif.enabled ? '1' : '0');
         if (showFeedback) {
           setPushStatus('Bildirimler aktif. Günlük özet ve anlık hava uyarıları kaydedildi.');
         }
         return true;
       } catch (err) {
+        localStorage.removeItem('hk_push_ok');
         if (showFeedback) {
           const reason = err?.message ? ` (${err.message})` : '';
           setPushStatus(`Sunucuya ulaşılamadı${reason}. Cloudflare Worker tarafında CORS izninin açık olduğundan emin olun.`, true);
@@ -7500,7 +7530,7 @@
     }
 
     // Bind smart weather alert toggles (auto-save & sync)
-    [['alertPrecipToggle', 'alertPrecip'], ['alertFreezeToggle', 'alertFreeze'], ['alertWindToggle', 'alertWind']].forEach(([id, key]) => {
+    [['alertPrecipToggle', 'alertPrecip'], ['alertFreezeToggle', 'alertFreeze'], ['alertWindToggle', 'alertWind'], ['alertWarmToggle', 'alertWarm']].forEach(([id, key]) => {
       document.getElementById(id)?.addEventListener('click', () => {
         state.notif[key] = !(state.notif[key] !== false);
         saveNotif();
