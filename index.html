@@ -3013,6 +3013,16 @@ html[data-theme="light"] #enerjiSubNav{background:rgba(255,255,255,.88);border:1
 html[data-theme="light"] #enerjiSubNav .tab-pill:not(.active){color:#334155!important}
 /* Karanlık temada Geçmiş/Yol, Ayarlar ve Doğalgaz başlıkları: Öneriler ile birebir aynı */
 html:not([data-theme="light"]) :is(#viewKesfet,#viewAyarlar,#viewKonfor)>div:first-child :is(h2,p){color:#fff!important;opacity:1!important;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)}
+/* Yolculuk kartı taşma düzeltmesi */
+#viewKesfet .hk-c{min-width:0}
+#viewKesfet .hk-two>*{min-width:0}
+#viewKesfet .hk-f{min-width:0;width:100%}
+#viewKesfet .hk-f input,#viewKesfet .hk-f select{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#routeDepart{-webkit-appearance:none;appearance:none}
+.hk-district-results{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;background:var(--glass-bg-strong);border:1px solid var(--glass-border);border-radius:14px;box-shadow:0 14px 30px rgba(0,0,0,.28);overflow:hidden}
+.hk-district-results button{display:block;width:100%;text-align:left;padding:10px 12px;font-size:13px;font-weight:700;color:var(--text-primary);background:transparent;border:0;cursor:pointer}
+.hk-district-results button:active{background:var(--glass-bg-soft)}
+.hk-district-results .hk-district-empty{padding:10px 12px;font-size:12px;color:var(--text-muted)}
 </style>
 </head>
 <body>
@@ -4194,9 +4204,19 @@ html:not([data-theme="light"]) :is(#viewKesfet,#viewAyarlar,#viewKonfor)>div:fir
             <label class="hk-f text-main">Kalkış<select id="routeFrom" class="hk-select"></select></label>
             <label class="hk-f text-main">Varış<select id="routeTo" class="hk-select"></select></label>
           </div>
+          <div class="hk-two">
+            <div style="position:relative;min-width:0">
+              <label class="hk-f text-main">Kalkış ilçesi (isteğe bağlı)<input id="routeFromDistrict" class="hk-input" type="text" placeholder="İlçe yaz, seç" autocomplete="off"></label>
+              <div id="routeFromDistrictResults" class="hk-district-results" style="display:none"></div>
+            </div>
+            <div style="position:relative;min-width:0">
+              <label class="hk-f text-main">Varış ilçesi (isteğe bağlı)<input id="routeToDistrict" class="hk-input" type="text" placeholder="İlçe yaz, seç" autocomplete="off"></label>
+              <div id="routeToDistrictResults" class="hk-district-results" style="display:none"></div>
+            </div>
+          </div>
           <label class="hk-f text-main">Çıkış zamanı<input id="routeDepart" type="datetime-local" class="hk-input"></label>
           <button id="routeCheckBtn" type="button" class="hk-input hk-small" style="padding:12px;font-weight:800">Yolu Kontrol Et</button>
-          <div id="routeContent"><p class="hk-small text-muted-hk">İlleri seçip kontrol et.</p></div>
+          <div id="routeContent"><p class="hk-small text-muted-hk">İlleri seçip kontrol et. İlçe de seçersen yol ilçeden başlar/biter.</p></div>
         </div>
       </section>
     </div>
@@ -9636,12 +9656,89 @@ document.addEventListener('contextmenu', function (e) {
     return { level: level, reasons: reasons, temp: temp, prob: prob, code: code };
   }
 
+
+  var routeDistrict = { from: null, to: null };
+  function normPlace(s) {
+    return String(s || '').toLocaleLowerCase('tr')
+      .replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c')
+      .replace(/[^a-z0-9]/g,'');
+  }
+  function setupDistrict(inputId, resultsId, ilSelectId, side, onPick) {
+    var input = $id(inputId), box = $id(resultsId), ilSelect = $id(ilSelectId);
+    if (!input || !box || !ilSelect) return;
+    var timer = null, token = 0;
+    var hide = function () { box.style.display = 'none'; box.innerHTML = ''; };
+    ilSelect.addEventListener('change', function () {
+      routeDistrict[side] = null; input.value = ''; hide();
+    });
+    input.addEventListener('input', function () {
+      if (routeDistrict[side] && input.value !== routeDistrict[side].name) routeDistrict[side] = null;
+      clearTimeout(timer);
+      var q = input.value.trim();
+      if (q.length < 2) { hide(); return; }
+      timer = setTimeout(async function () {
+        var myToken = ++token;
+        try {
+          var il = BOTAS_CITIES[ilSelect.value];
+          var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) +
+            '&count=20&language=tr&countryCode=TR&format=json';
+          var data = await fetchJson(url, 12000);
+          if (myToken !== token) return;
+          var seen = {};
+          var places = (data.results || []).filter(function (r) {
+            if (!r || !isFinite(r.latitude) || !isFinite(r.longitude)) return false;
+            if (il && normPlace(r.admin1 || '') !== normPlace(il.name)) return false;
+            if (il && normPlace(r.name) === normPlace(il.name)) return false;
+            var k = normPlace(r.name);
+            if (seen[k]) return false;
+            seen[k] = 1;
+            return true;
+          }).slice(0, 6);
+          if (!places.length) {
+            box.innerHTML = '<div class="hk-district-empty">Bu ilde eşleşen ilçe bulunamadı.</div>';
+            box.style.display = 'block';
+            return;
+          }
+          box.innerHTML = places.map(function (r, i) {
+            return '<button type="button" data-district-idx="' + i + '">' + esc(r.name) +
+              ' <span class="text-muted-hk" style="font-weight:600">· ' + esc(r.admin1 || '') + '</span></button>';
+          }).join('');
+          box.style.display = 'block';
+          box.querySelectorAll('[data-district-idx]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var r = places[Number(btn.dataset.districtIdx)];
+              if (!r) return;
+              routeDistrict[side] = { name: r.name, lat: r.latitude, lon: r.longitude };
+              input.value = r.name;
+              hide();
+              if (onPick) onPick();
+            });
+          });
+        } catch (_) {
+          if (myToken !== token) return;
+          box.innerHTML = '<div class="hk-district-empty">İlçe araması çalışmıyor, bağlantıyı kontrol et.</div>';
+          box.style.display = 'block';
+        }
+      }, 350);
+    });
+    input.addEventListener('blur', function () { setTimeout(hide, 200); });
+  }
+
   async function routeCheck() {
     var box = $id('routeContent');
     var fromKey = $id('routeFrom').value, toKey = $id('routeTo').value;
-    var from = BOTAS_CITIES[fromKey], to = BOTAS_CITIES[toKey];
-    if (!from || !to) return;
-    if (fromKey === toKey) { box.innerHTML = '<p class="hk-small" style="color:#fda4af">Kalkış ve varış aynı il olamaz.</p>'; return; }
+    var fromIl = BOTAS_CITIES[fromKey], toIl = BOTAS_CITIES[toKey];
+    if (!fromIl || !toIl) return;
+    var from = routeDistrict.from
+      ? { name: routeDistrict.from.name + ', ' + fromIl.name, lat: routeDistrict.from.lat, lon: routeDistrict.from.lon }
+      : fromIl;
+    var to = routeDistrict.to
+      ? { name: routeDistrict.to.name + ', ' + toIl.name, lat: routeDistrict.to.lat, lon: routeDistrict.to.lon }
+      : toIl;
+    if (haversineKm([from.lat, from.lon], [to.lat, to.lon]) < 3) {
+      box.innerHTML = '<p class="hk-small" style="color:#fda4af">Kalkış ve varış aynı yer olamaz.</p>';
+      return;
+    }
     var departVal = $id('routeDepart').value;
     var depart = departVal ? new Date(departVal) : new Date();
     if (isNaN(depart.getTime())) depart = new Date();
@@ -9723,15 +9820,30 @@ document.addEventListener('contextmenu', function (e) {
       $id('routeDepart').value = isoDay(now) + 'T' + String(now.getHours()).padStart(2, '0') + ':00';
       $id('routeCheckBtn').addEventListener('click', routeCheck);
       $id('histRefreshBtn').addEventListener('click', function () { loadHistory(true); });
+      var saveRoute = function () {
+        try {
+          localStorage.setItem('hk_route_v1', JSON.stringify({
+            from: $id('routeFrom').value, to: $id('routeTo').value,
+            fromDistrict: routeDistrict.from, toDistrict: routeDistrict.to
+          }));
+        } catch (_) {}
+      };
       try {
         var saved = JSON.parse(localStorage.getItem('hk_route_v1') || 'null');
         if (saved && BOTAS_CITIES[saved.from] && BOTAS_CITIES[saved.to]) {
           $id('routeFrom').value = saved.from; $id('routeTo').value = saved.to;
+          if (saved.fromDistrict && isFinite(saved.fromDistrict.lat)) {
+            routeDistrict.from = saved.fromDistrict;
+            $id('routeFromDistrict').value = saved.fromDistrict.name || '';
+          }
+          if (saved.toDistrict && isFinite(saved.toDistrict.lat)) {
+            routeDistrict.to = saved.toDistrict;
+            $id('routeToDistrict').value = saved.toDistrict.name || '';
+          }
         }
       } catch (_) {}
-      var saveRoute = function () {
-        try { localStorage.setItem('hk_route_v1', JSON.stringify({ from: $id('routeFrom').value, to: $id('routeTo').value })); } catch (_) {}
-      };
+      setupDistrict('routeFromDistrict', 'routeFromDistrictResults', 'routeFrom', 'from', saveRoute);
+      setupDistrict('routeToDistrict', 'routeToDistrictResults', 'routeTo', 'to', saveRoute);
       $id('routeFrom').addEventListener('change', saveRoute);
       $id('routeTo').addEventListener('change', saveRoute);
     }
@@ -9754,6 +9866,15 @@ document.addEventListener('contextmenu', function (e) {
       el.style.setProperty('--cc-l', c[0]);
       el.style.setProperty('--cc-d', c[1]);
     });
+    var kesfetCards = document.querySelectorAll('#viewKesfet>.glass-card');
+    if (kesfetCards[0]) {
+      kesfetCards[0].style.setProperty('--cc-l', '#67e8f9');
+      kesfetCards[0].style.setProperty('--cc-d', '#0369a1');
+    }
+    if (kesfetCards[1]) {
+      kesfetCards[1].style.setProperty('--cc-l', '#6ee7b7');
+      kesfetCards[1].style.setProperty('--cc-d', '#047857');
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintCards);
   else paintCards();
