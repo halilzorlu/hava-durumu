@@ -2130,7 +2130,7 @@
     .bottom-nav-inner {
       position: relative;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       align-items: center;
       width: 100%;
     }
@@ -2140,7 +2140,7 @@
       top: 0;
       bottom: 0;
       left: 0;
-      width: calc(100% / 3);
+      width: calc(100% / 4);
       border-radius: 9999px;
       background: rgba(255, 255, 255, 0.14);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px -4px rgba(0, 0, 0, 0.35);
@@ -2973,6 +2973,46 @@
   #gaugeMoonHalo{transform-box:fill-box;transform-origin:center;animation:hkHalo 5s ease-in-out infinite}
   @keyframes hkHalo{50%{opacity:.55;transform:scale(.94)}}
   @media (prefers-reduced-motion:reduce){#gaugeMoonHalo{animation:none}}
+</style>
+
+<style id="hkColorFix">
+/* Kart içi renkli yazılar + açık temada sekme başlıkları */
+.app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card){--cc-l:#67e8f9;--cc-d:#0e7490}
+.app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card):nth-child(8n+2){--cc-l:#c4b5fd;--cc-d:#6d28d9}
+.app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card):nth-child(8n+3){--cc-l:#fcd34d;--cc-d:#b45309}
+.app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card):nth-child(8n+4){--cc-l:#6ee7b7;--cc-d:#047857}
+.app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card):nth-child(8n+5){--cc-l:#fda4af;--cc-d:#be123c}
+.app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card):nth-child(8n+6){--cc-l:#93c5fd;--cc-d:#1d4ed8}
+.app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card):nth-child(8n+7){--cc-l:#fdba74;--cc-d:#c2410c}
+.app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card):nth-child(8n+8){--cc-l:#5eead4;--cc-d:#0f766e}
+
+/* Karanlık tema */
+html:not([data-theme="light"]) .app-shell :is(.glass-card,.weather-metric-card,.f7-card){background-image:linear-gradient(180deg,color-mix(in srgb,var(--cc-l) 13%,transparent),transparent 130px)}
+html:not([data-theme="light"]) .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) :is(h2,h3,h4){color:var(--cc-l)!important}
+html:not([data-theme="light"]) .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) .text-main:not(h2):not(h3):not(h4){color:color-mix(in srgb,var(--cc-l) 38%,#f8fafc)!important}
+html:not([data-theme="light"]) .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) .text-sub{color:color-mix(in srgb,var(--cc-l) 32%,#cbd5e1)!important}
+html:not([data-theme="light"]) .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) .text-muted-hk{color:color-mix(in srgb,var(--cc-l) 58%,#94a3b8)!important}
+html:not([data-theme="light"]) .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) :is(strong,b):not([class*="text-emerald"]):not([class*="text-rose"]):not([class*="text-amber"]):not([class*="text-red"]):not([class*="text-green"]){color:var(--cc-l)}
+
+/* Açık tema */
+html[data-theme="light"] .app-shell :is(.glass-card,.weather-metric-card,.f7-card){background-image:linear-gradient(180deg,color-mix(in srgb,var(--cc-d) 11%,transparent),transparent 130px)}
+html[data-theme="light"] .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) :is(h2,h3,h4){color:var(--cc-d)!important}
+html[data-theme="light"] .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) .text-main:not(h2):not(h3):not(h4){color:color-mix(in srgb,var(--cc-d) 42%,#0f172a)!important}
+html[data-theme="light"] .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) .text-sub{color:color-mix(in srgb,var(--cc-d) 36%,#334155)!important}
+html[data-theme="light"] .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) .text-muted-hk{color:color-mix(in srgb,var(--cc-d) 62%,#64748b)!important}
+html[data-theme="light"] .app-shell :is(.glass-card,.glass-card-glow,.weather-metric-card,.warm-accent-card,.room-banner,.f7-card) :is(strong,b):not([class*="text-emerald"]):not([class*="text-rose"]):not([class*="text-amber"]):not([class*="text-red"]):not([class*="text-green"]){color:var(--cc-d)}
+
+/* Açık temada sekme başlıkları (Öneriler, Doğalgaz, Geçmiş/Yol, Ayarlar) */
+html[data-theme="light"] :is(#viewOneriler,#viewKonfor,#viewAyarlar,#viewKesfet) .text-main{color:#0f172a}
+html[data-theme="light"] :is(#viewOneriler,#viewKonfor,#viewAyarlar,#viewKesfet) .text-sub{color:#334155}
+html[data-theme="light"] :is(#viewOneriler,#viewKonfor,#viewAyarlar,#viewKesfet) .text-muted-hk{color:#475569}
+html[data-theme="light"] :is(#viewOneriler,#viewKonfor,#viewAyarlar,#viewKesfet)>div:first-child{background:rgba(255,255,255,.88);border:1px solid rgba(14,116,144,.28);border-radius:18px;padding:10px 14px;box-shadow:0 6px 18px rgba(15,23,42,.10);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html[data-theme="light"] :is(#viewOneriler,#viewKonfor,#viewAyarlar,#viewKesfet)>div:first-child :is(h2,h3){color:#0f172a!important;text-shadow:none!important}
+html[data-theme="light"] :is(#viewOneriler,#viewKonfor,#viewAyarlar,#viewKesfet)>div:first-child p{color:#334155!important;font-weight:600;text-shadow:none!important}
+html[data-theme="light"] #enerjiSubNav{background:rgba(255,255,255,.88);border:1px solid rgba(14,116,144,.28)}
+html[data-theme="light"] #enerjiSubNav .tab-pill:not(.active){color:#334155!important}
+/* Karanlık temada Geçmiş/Yol, Ayarlar ve Doğalgaz başlıkları: Öneriler ile birebir aynı */
+html:not([data-theme="light"]) :is(#viewKesfet,#viewAyarlar,#viewKonfor)>div:first-child :is(h2,p){color:#fff!important;opacity:1!important;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -4130,6 +4170,35 @@
           </div>
         </div>
       </section>
+
+      <!-- VIEW: GEÇMİŞ KARŞILAŞTIRMA & YOLCULUK -->
+      <section id="viewKesfet" class="hidden space-y-4">
+        <div class="pt-1">
+          <h2 class="text-xl font-extrabold text-main">Geçmiş &amp; Yol</h2>
+          <p class="text-xs text-muted-hk">Geçen yıllarla kıyas ve güzergâh hava riski</p>
+        </div>
+
+        <div class="glass-card hk-c">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <h3 class="text-main" style="font-weight:800">Geçmiş Karşılaştırma</h3>
+            <button id="histRefreshBtn" type="button" class="hk-input hk-small" style="padding:8px 12px;font-weight:700">Yenile</button>
+          </div>
+          <p id="histLocText" class="hk-small text-sub"></p>
+          <div id="histContent"><p class="hk-small text-muted-hk">Sekme açılınca geçmiş veriler yüklenir.</p></div>
+        </div>
+
+        <div class="glass-card hk-c">
+          <h3 class="text-main" style="font-weight:800">Yolculuk</h3>
+          <p class="hk-small text-sub">İki il arası güzergâhta sis, buz, kar ve yağmur riski. Noktalar yol üzerinde yaklaşık 100 km arayla seçilir, her noktada tahmini varış saatinin havasına bakılır.</p>
+          <div class="hk-two">
+            <label class="hk-f text-main">Kalkış<select id="routeFrom" class="hk-select"></select></label>
+            <label class="hk-f text-main">Varış<select id="routeTo" class="hk-select"></select></label>
+          </div>
+          <label class="hk-f text-main">Çıkış zamanı<input id="routeDepart" type="datetime-local" class="hk-input"></label>
+          <button id="routeCheckBtn" type="button" class="hk-input hk-small" style="padding:12px;font-weight:800">Yolu Kontrol Et</button>
+          <div id="routeContent"><p class="hk-small text-muted-hk">İlleri seçip kontrol et.</p></div>
+        </div>
+      </section>
     </div>
 
   </div>
@@ -4144,6 +4213,9 @@
       </button>
       <button type="button" data-nav="enerji" class="nav-btn">
         <i data-lucide="flame" class="w-[18px] h-[18px]"></i><span>Enerji</span>
+      </button>
+      <button type="button" data-nav="kesfet" class="nav-btn">
+        <i data-lucide="route" class="w-[18px] h-[18px]"></i><span>Geçmiş/Yol</span>
       </button>
       <button type="button" data-nav="ayarlar" class="nav-btn">
         <i data-lucide="sliders-horizontal" class="w-[18px] h-[18px]"></i><span>Ayarlar</span>
@@ -5836,7 +5908,7 @@
       const _prevNav = state.activeNav;
       state.activeNav = nav;
       document.body.classList.toggle('subtab-active', nav !== 'hava');
-      ['hava','oneriler','konfor','ayarlar'].forEach((n) => {
+      ['hava','oneriler','konfor','kesfet','ayarlar'].forEach((n) => {
         const el = document.getElementById('view' + n.charAt(0).toUpperCase() + n.slice(1));
         if (el) el.classList.toggle('hidden', n !== nav);
       });
@@ -5849,10 +5921,11 @@
       });
       const _navInd = document.getElementById('navIndicator');
       if (_navInd) {
-        const _idx = isEnerji ? 1 : (nav === 'ayarlar' ? 2 : 0);
+        const _idx = isEnerji ? 1 : (nav === 'kesfet' ? 2 : (nav === 'ayarlar' ? 3 : 0));
         _navInd.style.transform = `translate3d(${_idx * 100}%, 0, 0)`;
       }
       if (nav === 'konfor' && typeof renderBillHistory === 'function') renderBillHistory();
+      if (nav === 'kesfet' && typeof initKesfet === 'function') initKesfet();
       if (_prevNav !== nav) window.scrollTo(0, 0);
     }
     document.querySelectorAll('[data-enerji-sub]').forEach((b) => {
@@ -9368,6 +9441,323 @@ document.addEventListener('contextmenu', function (e) {
     io.unobserve(e.target);
   }), { threshold: 0.4 });
   ['gaugeDewFill', 'gaugeFeelsDot', 'gaugeVisBar'].forEach((id) => { const c = document.getElementById(id)?.closest('.glass-card'); if (c) io.observe(c); });
+})();
+</script>
+<script>
+(function () {
+  var kesfetInited = false;
+  var histLoadedFor = '';
+  var $id = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+  var fmtT = function (v) { return (v == null || !isFinite(v)) ? '—' : (Math.round(v * 10) / 10).toString().replace('.', ',') + '°C'; };
+  var fmtN = function (v, d) { return (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: 0 }); };
+  var isoDay = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  var MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+  function curCoords() {
+    var info = (typeof BOTAS_CITIES !== 'undefined' && BOTAS_CITIES[state.selectedBotasCityKey]) || { lat: 39.9334, lon: 32.8597, name: 'Ankara' };
+    return {
+      lat: (typeof state.activeLat === 'number') ? state.activeLat : info.lat,
+      lon: (typeof state.activeLon === 'number') ? state.activeLon : info.lon,
+      label: (state.weather && state.weather.locationName) || info.name
+    };
+  }
+
+  function fetchJson(url, ms) {
+    if (typeof fetchWithTimeout === 'function') {
+      return fetchWithTimeout(url, ms || 15000).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    }
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+
+  // ---------- GEÇMİŞ KARŞILAŞTIRMA ----------
+  function meanOf(arr) {
+    var v = arr.filter(function (x) { return x != null && isFinite(x); });
+    return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null;
+  }
+  function sumOf(arr) {
+    var v = arr.filter(function (x) { return x != null && isFinite(x); });
+    return v.length ? v.reduce(function (a, b) { return a + b; }, 0) : null;
+  }
+
+  async function loadHistory(force) {
+    var box = $id('histContent');
+    if (!box) return;
+    var c = curCoords();
+    var key = c.lat.toFixed(2) + ',' + c.lon.toFixed(2) + ',' + isoDay(new Date());
+    if (!force && histLoadedFor === key) return;
+    histLoadedFor = key;
+    $id('histLocText').textContent = c.label + ' için arşiv verisi (son 10 yıl)';
+    box.innerHTML = '<p class="hk-small text-muted-hk">Geçmiş veriler yükleniyor…</p>';
+    try {
+      var now = new Date();
+      var year = now.getFullYear(), month = now.getMonth(), day = now.getDate();
+      var archiveUrl = 'https://archive-api.open-meteo.com/v1/archive?latitude=' + c.lat + '&longitude=' + c.lon +
+        '&start_date=' + (year - 10) + '-01-01&end_date=' + (year - 1) + '-12-31' +
+        '&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,snowfall_sum,weather_code&timezone=auto';
+      var mtdUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
+        '&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum&past_days=40&forecast_days=1&timezone=auto';
+      var results = await Promise.all([fetchJson(archiveUrl, 20000), fetchJson(mtdUrl, 15000)]);
+      var arc = results[0].daily, mtd = results[1].daily;
+      var byDate = {};
+      (arc.time || []).forEach(function (t, i) {
+        byDate[t] = { max: arc.temperature_2m_max[i], min: arc.temperature_2m_min[i], mean: arc.temperature_2m_mean[i], precip: arc.precipitation_sum[i], snow: arc.snowfall_sum[i], code: arc.weather_code[i] };
+      });
+      // Geçen yıl bugün
+      var lyDate = new Date(year - 1, month, day);
+      var ly = byDate[isoDay(lyDate)] || {};
+      var todayFc = (state.weather && state.weather.daily && state.weather.daily[0]) || {};
+      // Bu ay bugüne kadar (MTD)
+      var mtdRows = [];
+      (mtd.time || []).forEach(function (t, i) {
+        var d = new Date(t + 'T12:00:00');
+        if (d.getFullYear() === year && d.getMonth() === month && d.getDate() <= day) {
+          mtdRows.push({ mean: mtd.temperature_2m_mean[i], precip: mtd.precipitation_sum[i] });
+        }
+      });
+      var mtdMean = meanOf(mtdRows.map(function (r) { return r.mean; }));
+      var mtdPrecip = sumOf(mtdRows.map(function (r) { return r.precip; }));
+      var mtdHdd = sumOf(mtdRows.map(function (r) { return r.mean == null ? null : Math.max(0, 18 - r.mean); }));
+      // Normaller: önceki 10 yıl, aynı ayın aynı gün aralığı
+      var normMeans = [], normPrecips = [], yearMonthMeans = [];
+      for (var y = year - 10; y <= year - 1; y++) {
+        var means = [], precs = [], fullMeans = [];
+        for (var dd = 1; dd <= 31; dd++) {
+          var row = byDate[isoDay(new Date(y, month, dd))];
+          if (!row || new Date(y, month, dd).getMonth() !== month) continue;
+          fullMeans.push(row.mean);
+          if (dd <= day) { means.push(row.mean); precs.push(row.precip); }
+        }
+        if (means.length) { normMeans.push(meanOf(means)); normPrecips.push(sumOf(precs)); }
+        yearMonthMeans.push({ year: y, mean: meanOf(fullMeans) });
+      }
+      var normMean = meanOf(normMeans), normPrecip = meanOf(normPrecips);
+      var diff = (mtdMean != null && normMean != null) ? mtdMean - normMean : null;
+      // Geçen yıl aynı ay (tam ay + aynı dönem HDD)
+      var lyRows = [], lySameRows = [];
+      for (var d2 = 1; d2 <= 31; d2++) {
+        var r2 = byDate[isoDay(new Date(year - 1, month, d2))];
+        if (!r2 || new Date(year - 1, month, d2).getMonth() !== month) continue;
+        lyRows.push(r2);
+        if (d2 <= day) lySameRows.push(r2);
+      }
+      var lyMonthMean = meanOf(lyRows.map(function (r) { return r.mean; }));
+      var lyMonthPrecip = sumOf(lyRows.map(function (r) { return r.precip; }));
+      var lyHdd = sumOf(lySameRows.map(function (r) { return r.mean == null ? null : Math.max(0, 18 - r.mean); }));
+      // Fatura bağlantısı
+      var billHtml = '';
+      try {
+        var ym = (year - 1) + '-' + String(month + 1).padStart(2, '0');
+        var bill = (typeof getBillHistory === 'function' ? getBillHistory() : []).find(function (x) { return x.ym === ym; });
+        if (bill) {
+          billHtml = '<p class="hk-small text-sub">Geçen yıl bu ay faturan: <b class="text-main">' + fmtN(bill.bill) + ' TL · ' + fmtN(bill.m3) + ' m³</b>' +
+            (bill.kind === 'estimate' ? ' (tahmin kaydı)' : '') + '. O ay ortalama ' + fmtT(lyMonthMean) + ' idi.</p>';
+        } else {
+          billHtml = '<p class="hk-small text-muted-hk">Geçen yıl bu ay için fatura kaydın yok. Enerji sekmesinden eklersen burada hava ile birlikte görünür.</p>';
+        }
+      } catch (_) {}
+      // 10 yıl barları
+      var vals = yearMonthMeans.map(function (x) { return x.mean; }).filter(function (v) { return v != null; });
+      var vMin = Math.min.apply(null, vals), vMax = Math.max.apply(null, vals);
+      var bars = yearMonthMeans.map(function (x) {
+        var h = (x.mean == null || vMax === vMin) ? 8 : 8 + Math.round((x.mean - vMin) / (vMax - vMin) * 44);
+        return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0">' +
+          '<span style="font-size:9px" class="text-muted-hk">' + (x.mean == null ? '—' : Math.round(x.mean)) + '°</span>' +
+          '<div style="width:70%;height:' + h + 'px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#38bdf8,#2563eb)"></div>' +
+          '<span style="font-size:9px" class="text-muted-hk">' + String(x.year).slice(2) + '</span></div>';
+      }).join('');
+      var diffText = diff == null ? '—' : (diff >= 0 ? '+' : '') + (Math.round(diff * 10) / 10).toString().replace('.', ',') + '°C';
+      var diffWord = diff == null ? '' : (Math.abs(diff) < 0.5 ? 'normallere yakın' : (diff > 0 ? 'normallerden sıcak' : 'normallerden soğuk'));
+      box.innerHTML =
+        '<div class="hk-two">' +
+          '<div class="hk-num text-main"><span class="hk-small">Geçen yıl bugün</span><b>' + fmtT(ly.max) + ' / ' + fmtT(ly.min) + '</b>' +
+            '<span class="hk-small text-sub">Ortalama ' + fmtT(ly.mean) + (ly.precip > 0 ? ' · yağış ' + fmtN(ly.precip, 1) + ' mm' : ' · yağış yok') + (ly.snow > 0 ? ' · kar ' + fmtN(ly.snow, 1) + ' cm' : '') + '</span></div>' +
+          '<div class="hk-num text-main"><span class="hk-small">Bugün (tahmin)</span><b>' + fmtT(todayFc.max) + ' / ' + fmtT(todayFc.min) + '</b>' +
+            '<span class="hk-small text-sub">' + esc(todayFc.condition || '') + '</span></div>' +
+        '</div>' +
+        '<div class="hk-num text-main"><span class="hk-small">' + MONTHS[month] + ' ayı bugüne kadar</span>' +
+          '<b style="font-size:17px;line-height:1.35">' + fmtT(mtdMean) + ' ortalama · ' + diffText + '</b>' +
+          '<span class="hk-small text-sub">10 yıllık normal ' + fmtT(normMean) + ', yani bu ay ' + diffWord + '. Yağış ' + fmtN(mtdPrecip, 1) + ' mm (normal ' + fmtN(normPrecip, 1) + ' mm).</span></div>' +
+        '<div class="hk-num text-main"><span class="hk-small">Geçen yıl ' + MONTHS[month] + ' (tam ay)</span>' +
+          '<b style="font-size:17px;line-height:1.35">' + fmtT(lyMonthMean) + ' ortalama · ' + fmtN(lyMonthPrecip, 1) + ' mm yağış</b>' +
+          '<span class="hk-small text-sub">Isınma ihtiyacı (derece-gün) aynı dönemde: bu yıl ' + fmtN(mtdHdd) + ', geçen yıl ' + fmtN(lyHdd) + '. Yüksek olan ay daha çok doğalgaz yakar.</span></div>' +
+        billHtml +
+        '<div><p class="hk-small text-sub" style="margin-bottom:6px">Son 10 yıl ' + MONTHS[month] + ' ortalamaları</p>' +
+        '<div style="display:flex;align-items:flex-end;gap:3px">' + bars + '</div></div>';
+    } catch (e) {
+      histLoadedFor = '';
+      box.innerHTML = '<p class="hk-small" style="color:#fda4af">Geçmiş veriler alınamadı. Bağlantıyı kontrol edip Yenile\'ye bas.</p>';
+    }
+  }
+
+  // ---------- YOLCULUK ----------
+  function haversineKm(a, b) {
+    var R = 6371, dLat = (b[0] - a[0]) * Math.PI / 180, dLon = (b[1] - a[1]) * Math.PI / 180;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  function sampleRoute(coords, totalKm) {
+    // coords: [[lat,lon],...]
+    var cum = [0];
+    for (var i = 1; i < coords.length; i++) cum.push(cum[i - 1] + haversineKm(coords[i - 1], coords[i]));
+    var total = cum[cum.length - 1] || totalKm || 0;
+    var n = Math.max(2, Math.min(9, Math.round(total / 100) + 1));
+    var pts = [];
+    for (var k = 0; k < n; k++) {
+      var target = total * k / (n - 1);
+      var idx = cum.findIndex(function (v) { return v >= target; });
+      if (idx < 0) idx = coords.length - 1;
+      pts.push({ lat: coords[idx][0], lon: coords[idx][1], frac: total ? target / total : 0, km: Math.round(target) });
+    }
+    return pts;
+  }
+
+  function riskFor(h, idx) {
+    var code = Number(h.weather_code[idx] != null ? h.weather_code[idx] : -1);
+    var temp = Number(h.temperature_2m[idx]);
+    var prob = Number(h.precipitation_probability[idx] || 0);
+    var vis = Number(h.visibility[idx]);
+    var gust = Number(h.wind_gusts_10m[idx] || 0);
+    var dew = Number(h.dew_point_2m[idx]);
+    var reasons = [], level = 0;
+    var add = function (lv, txt) { reasons.push(txt); if (lv > level) level = lv; };
+    if ([95, 96, 99].includes(code)) add(2, 'Fırtına');
+    if ([71, 73, 75, 77, 85, 86].includes(code)) add(2, 'Kar yağışı');
+    if (isFinite(vis) && vis > 0 && vis < 500) add(2, 'Yoğun sis (görüş ~' + Math.round(vis) + ' m)');
+    else if ([45, 48].includes(code) || (isFinite(vis) && vis > 0 && vis < 1000)) add(1, 'Sis');
+    var wet = [51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99].includes(code);
+    if (isFinite(temp) && temp <= 0 && (prob >= 30 || wet || (isFinite(dew) && dew >= temp - 1))) add(2, 'Buzlanma riski');
+    else if (isFinite(temp) && temp <= 2 && prob >= 50) add(1, 'Buzlanma ihtimali');
+    if (prob >= 70) add(1, 'Yağış ihtimali %' + Math.round(prob));
+    else if (prob >= 50 && wet) add(1, 'Yağmur ihtimali %' + Math.round(prob));
+    if (gust >= 70) add(2, 'Şiddetli rüzgâr hamlesi ' + Math.round(gust) + ' km/sa');
+    else if (gust >= 55) add(1, 'Kuvvetli rüzgâr hamlesi ' + Math.round(gust) + ' km/sa');
+    return { level: level, reasons: reasons, temp: temp, prob: prob, code: code };
+  }
+
+  async function routeCheck() {
+    var box = $id('routeContent');
+    var fromKey = $id('routeFrom').value, toKey = $id('routeTo').value;
+    var from = BOTAS_CITIES[fromKey], to = BOTAS_CITIES[toKey];
+    if (!from || !to) return;
+    if (fromKey === toKey) { box.innerHTML = '<p class="hk-small" style="color:#fda4af">Kalkış ve varış aynı il olamaz.</p>'; return; }
+    var departVal = $id('routeDepart').value;
+    var depart = departVal ? new Date(departVal) : new Date();
+    if (isNaN(depart.getTime())) depart = new Date();
+    if (depart.getTime() - Date.now() > 7 * 86400000) {
+      box.innerHTML = '<p class="hk-small" style="color:#fda4af">Çıkış en fazla 7 gün sonrası olabilir, tahmin o kadar ileri güvenilir değil.</p>';
+      return;
+    }
+    box.innerHTML = '<p class="hk-small text-muted-hk">Güzergâh ve hava kontrol ediliyor…</p>';
+    var coords = null, distanceKm = null, durationSec = null, approx = false;
+    try {
+      var osrm = 'https://router.project-osrm.org/route/v1/driving/' + from.lon + ',' + from.lat + ';' + to.lon + ',' + to.lat + '?overview=full&geometries=geojson';
+      var rd = await fetchJson(osrm, 15000);
+      var route = rd.routes && rd.routes[0];
+      if (!route) throw new Error('rota yok');
+      coords = route.geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
+      distanceKm = route.distance / 1000;
+      durationSec = route.duration;
+    } catch (_) {
+      approx = true;
+      coords = [];
+      for (var i = 0; i <= 20; i++) coords.push([from.lat + (to.lat - from.lat) * i / 20, from.lon + (to.lon - from.lon) * i / 20]);
+      distanceKm = haversineKm([from.lat, from.lon], [to.lat, to.lon]) * 1.25;
+      durationSec = distanceKm / 80 * 3600;
+    }
+    var pts = sampleRoute(coords, distanceKm);
+    try {
+      var wxUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + pts.map(function (p) { return p.lat.toFixed(4); }).join(',') +
+        '&longitude=' + pts.map(function (p) { return p.lon.toFixed(4); }).join(',') +
+        '&hourly=temperature_2m,precipitation_probability,weather_code,visibility,wind_gusts_10m,dew_point_2m&forecast_days=8&timezone=auto';
+      var wx = await fetchJson(wxUrl, 20000);
+      var list = Array.isArray(wx) ? wx : [wx];
+      var rows = pts.map(function (p, i) {
+        var arrival = new Date(depart.getTime() + durationSec * 1000 * p.frac);
+        var h = list[i].hourly;
+        var hourStr = isoDay(arrival) + 'T' + String(arrival.getHours()).padStart(2, '0') + ':00';
+        var idx = h.time.indexOf(hourStr);
+        if (idx < 0) idx = Math.max(0, h.time.findIndex(function (t) { return t > hourStr; }) - 1);
+        var risk = riskFor(h, idx);
+        var nearKey = (typeof findNearestProvinceKey === 'function') ? findNearestProvinceKey(p.lat, p.lon) : null;
+        var nearName = i === 0 ? from.name : (i === pts.length - 1 ? to.name : (nearKey && BOTAS_CITIES[nearKey] ? BOTAS_CITIES[nearKey].name + ' civarı' : 'Ara nokta'));
+        return { p: p, arrival: arrival, risk: risk, name: nearName };
+      });
+      var worst = Math.max.apply(null, rows.map(function (r) { return r.risk.level; }));
+      var arriveFinal = rows[rows.length - 1].arrival;
+      var durH = Math.floor(durationSec / 3600), durM = Math.round(durationSec % 3600 / 60);
+      var summary = worst === 2 ? 'Yolda ciddi hava riski var, aşağıdaki kırmızı noktalara dikkat.'
+        : worst === 1 ? 'Yolda dikkat gerektiren hava var, sarı noktalara bak.'
+        : 'Güzergâhta önemli hava riski görünmüyor.';
+      var dot = function (lv) { return lv === 2 ? '#f43f5e' : lv === 1 ? '#f59e0b' : '#10b981'; };
+      box.innerHTML =
+        '<div class="hk-num text-main"><span class="hk-small">' + esc(from.name) + ' → ' + esc(to.name) + (approx ? ' (yaklaşık güzergâh)' : '') + '</span>' +
+        '<b style="font-size:17px;line-height:1.35">' + fmtN(distanceKm) + ' km · ~' + durH + ' sa ' + durM + ' dk · varış ' +
+        String(arriveFinal.getHours()).padStart(2, '0') + ':' + String(arriveFinal.getMinutes()).padStart(2, '0') + '</b>' +
+        '<span class="hk-small text-sub">' + summary + '</span></div>' +
+        rows.map(function (r) {
+          return '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--glass-border)">' +
+            '<span style="flex:0 0 auto;width:11px;height:11px;border-radius:50%;margin-top:4px;background:' + dot(r.risk.level) + '"></span>' +
+            '<div style="flex:1;min-width:0"><b class="text-main" style="font-size:13px">' + esc(r.name) + '</b>' +
+            '<span class="hk-small text-sub"> · ' + r.p.km + '. km · ~' + String(r.arrival.getHours()).padStart(2, '0') + ':' + String(r.arrival.getMinutes()).padStart(2, '0') + ' · ' + fmtT(r.risk.temp) + '</span>' +
+            '<div class="hk-small ' + (r.risk.level ? 'text-main' : 'text-muted-hk') + '">' +
+            (r.risk.reasons.length ? esc(r.risk.reasons.join(' · ')) : 'Risk görünmüyor') + '</div></div></div>';
+        }).join('') +
+        '<p class="hk-small text-muted-hk">Süre ve noktalar tahminîdir; mola ve trafik dahil değil.</p>';
+    } catch (e) {
+      box.innerHTML = '<p class="hk-small" style="color:#fda4af">Hava verisi alınamadı. Bağlantıyı kontrol edip tekrar dene.</p>';
+    }
+  }
+
+  window.initKesfet = function () {
+    if (!kesfetInited) {
+      kesfetInited = true;
+      var opts = ALL_81_LIST.map(function (c) { return '<option value="' + c.key + '">' + esc(c.name) + '</option>'; }).join('');
+      $id('routeFrom').innerHTML = opts;
+      $id('routeTo').innerHTML = opts;
+      $id('routeFrom').value = state.selectedBotasCityKey || 'ankara';
+      $id('routeTo').value = ($id('routeFrom').value === 'istanbul') ? 'ankara' : 'istanbul';
+      var now = new Date();
+      now.setMinutes(0, 0, 0);
+      $id('routeDepart').value = isoDay(now) + 'T' + String(now.getHours()).padStart(2, '0') + ':00';
+      $id('routeCheckBtn').addEventListener('click', routeCheck);
+      $id('histRefreshBtn').addEventListener('click', function () { loadHistory(true); });
+      try {
+        var saved = JSON.parse(localStorage.getItem('hk_route_v1') || 'null');
+        if (saved && BOTAS_CITIES[saved.from] && BOTAS_CITIES[saved.to]) {
+          $id('routeFrom').value = saved.from; $id('routeTo').value = saved.to;
+        }
+      } catch (_) {}
+      var saveRoute = function () {
+        try { localStorage.setItem('hk_route_v1', JSON.stringify({ from: $id('routeFrom').value, to: $id('routeTo').value })); } catch (_) {}
+      };
+      $id('routeFrom').addEventListener('change', saveRoute);
+      $id('routeTo').addEventListener('change', saveRoute);
+    }
+    loadHistory(false);
+  };
+})();
+</script>
+
+
+<script>
+(function () {
+  var palette = [
+    ['#67e8f9','#0e7490'], ['#c4b5fd','#6d28d9'], ['#fcd34d','#b45309'], ['#6ee7b7','#047857'],
+    ['#fda4af','#be123c'], ['#93c5fd','#1d4ed8'], ['#fdba74','#c2410c'], ['#5eead4','#0f766e']
+  ];
+  function paintCards() {
+    var cards = document.querySelectorAll('.app-shell .glass-card, .app-shell .glass-card-glow, .app-shell .weather-metric-card, .app-shell .warm-accent-card, .app-shell .room-banner, .app-shell .f7-card');
+    cards.forEach(function (el, i) {
+      var c = palette[i % palette.length];
+      el.style.setProperty('--cc-l', c[0]);
+      el.style.setProperty('--cc-d', c[1]);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintCards);
+  else paintCards();
+  window.hkPaintCards = paintCards;
 })();
 </script>
 </body>
