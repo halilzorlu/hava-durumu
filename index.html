@@ -3825,6 +3825,11 @@
   .hk-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .hk-num{text-align:center;padding:10px;border-radius:16px;background:var(--glass-bg-soft);border:1px solid var(--glass-border)}
   .hk-num b{display:block;font-size:26px}
+  #hkHead h2,#hkHead p,#viewOneriler>div:first-child h2,#viewOneriler>div:first-child p{color:#fff!important;opacity:1!important;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)}
+  html[data-theme=light] #hkHead h2,html[data-theme=light] #hkHead p,html[data-theme=light] #viewOneriler>div:first-child h2,html[data-theme=light] #viewOneriler>div:first-child p{color:#0f172a!important;text-shadow:none}
+  #hkTariff{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(148,163,184,.2);border:1px solid var(--glass-border);font-size:13px}
+  #hkTariff button{border:0;border-radius:10px;padding:10px 4px;font-weight:700;background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
+  #hkTariff button.text-white{background:#0284c7;color:#fff;box-shadow:0 2px 8px rgba(2,132,199,.45)}
   #hkKombiBox{padding:12px;border-radius:14px;font-weight:600;border-left:5px solid transparent}
   #hkKombiBox:empty{display:none}
   #hkKombiBox[data-level=ok]{background:rgba(16,185,129,.18);border-color:#10b981}
@@ -4085,7 +4090,7 @@
         <i data-lucide="cloud-sun" class="w-[18px] h-[18px]"></i><span>Hava</span>
       </button>
       <button type="button" data-nav="enerji" class="nav-btn">
-        <i data-lucide="flame" class="w-[18px] h-[18px]"></i><span>Doğalgaz</span>
+        <i data-lucide="flame" class="w-[18px] h-[18px]"></i><span>Enerji</span>
       </button>
       <button type="button" data-nav="ayarlar" class="nav-btn">
         <i data-lucide="sliders-horizontal" class="w-[18px] h-[18px]"></i><span>Ayarlar</span>
@@ -9017,11 +9022,9 @@ document.addEventListener('contextmenu', function (e) {
   // Sayfa başlığı
   const head = view.firstElementChild;
   head.querySelector('h2').textContent = 'Doğalgaz';
-  head.querySelector('h2').className = 'text-lg font-bold text-main';
-  head.className = 'glass-card hk-c';
-  head.style.gap = '2px';
-  $('konforCitySub').className = 'text-sm font-semibold text-main';
   const tariff = $('tariffRetailBtn').parentElement;
+  head.id = 'hkHead';
+  tariff.id = 'hkTariff';
 
   $('meterBoiler').addEventListener('change', (e) => { state.boilerType = e.target.value; savePrefs(); renderAll(); });
   const open = (title) => el('div', 'glass-card hk-c', `<h3 class="text-main">${title}</h3>`);
