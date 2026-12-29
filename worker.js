@@ -75,10 +75,32 @@ function detectImportantEventKey(d, alerts = {}, nowMinutes = 720) {
   const curWind = Number(cur.wind_speed_10m ?? 0);
   const curGust = Number(cur.wind_gusts_10m ?? 0);
   const quiet = isQuietHours(nowMinutes);
+  const hour = Math.floor(nowMinutes / 60);
+  const times = Array.isArray(hourly.time) ? hourly.time : [];
+  const curHour = String(cur.time || '').slice(0, 13);
+  let startIdx = times.findIndex((t) => String(t).slice(0, 13) === curHour);
+  if (startIdx < 0) startIdx = 0;
+  const codeAt = (i) => Number(hourly.weather_code?.[i] ?? -1);
+  const probAt = (i) => Number(hourly.precipitation_probability?.[i] ?? 0);
+  const isStorm = (c) => [95, 96, 99].includes(c);
+  const isSnow = (c) => [71, 73, 75, 77, 85, 86].includes(c);
+  const isWet = (c) => [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99].includes(c);
 
-  // Kar/fırtına da yağış uyarısı ayarına bağlıdır; sessiz saatte yalnızca fırtına geçer
-  if (alerts.precip !== false && [95, 96, 99].includes(curCode)) return 'storm';
-  if (!quiet && alerts.precip !== false && [71, 73, 75, 77, 85, 86].includes(curCode)) return 'snow';
+  // Kar/fırtına da yağış uyarısı ayarına bağlıdır; sessiz saatte yalnızca süren fırtına geçer
+  if (alerts.precip !== false && isStorm(curCode)) return 'storm';
+  // Fırtına önceden: önümüzdeki 2 saatte görünüyorsa
+  if (!quiet && alerts.precip !== false) {
+    for (let i = startIdx + 1; i < Math.min(startIdx + 3, times.length); i++) {
+      if (isStorm(codeAt(i))) return 'storm';
+    }
+  }
+  if (!quiet && alerts.precip !== false && isSnow(curCode)) return 'snow';
+  // Kar önceden: önümüzdeki 3 saatte kar kodu + %50 ihtimal
+  if (!quiet && alerts.precip !== false) {
+    for (let i = startIdx + 1; i < Math.min(startIdx + 4, times.length); i++) {
+      if (isSnow(codeAt(i)) && probAt(i) >= 50) return 'snow';
+    }
+  }
 
   if (alerts.freeze !== false) {
     const todayMin = Number(daily.temperature_2m_min?.[0]);
@@ -86,28 +108,34 @@ function detectImportantEventKey(d, alerts = {}, nowMinutes = 720) {
     const drop = Number.isFinite(todayMin) && Number.isFinite(tomMin) ? (todayMin - tomMin) : 0;
     // Sessiz saatlerde yalnızca şiddetli don (-5°C ve altı) bildirilir
     if (quiet && !(Number.isFinite(curTemp) && curTemp <= -5)) return null;
-    if ((Number.isFinite(curTemp) && curTemp <= 0) || (drop >= 5 && Number.isFinite(tomMin) && tomMin <= 2)) return 'freeze';
+    if (Number.isFinite(curTemp) && curTemp <= 0) return 'freeze';
+    if (!quiet && drop >= 5 && Number.isFinite(tomMin) && tomMin <= 2) return 'freeze';
+    // Bu gece don: akşamüstü, yarın sabaha karşı en düşük 0°C ve altıysa
+    if (!quiet && hour >= 16 && Number.isFinite(tomMin) && tomMin <= 0) return 'freeze';
   }
 
   // Rutin olaylar sessiz saatlerde (23:30–07:00) susturulur
   if (quiet) return null;
 
-  if (alerts.precip !== false && Array.isArray(hourly.time) && hourly.time.length) {
-    const curHour = String(cur.time || '').slice(0, 13);
-    const startIdx = Math.max(0, hourly.time.findIndex((t) => String(t).slice(0, 13) === curHour));
-    for (let i = startIdx; i < Math.min(startIdx + 4, hourly.time.length); i++) {
-      const prob = Number(hourly.precipitation_probability?.[i] ?? 0);
-      const code = Number(hourly.weather_code?.[i] ?? -1);
-      const isWet = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99].includes(code);
-      if (prob >= 50 && (isWet || prob >= 60)) return 'precip';
+  // Yağış: önümüzdeki 3 saat, %40 ihtimal + yağış kodu veya tek başına %60
+  if (alerts.precip !== false && times.length) {
+    for (let i = startIdx; i < Math.min(startIdx + 3, times.length); i++) {
+      const prob = probAt(i);
+      if ((prob >= 40 && isWet(codeAt(i))) || prob >= 60) return 'precip';
     }
   }
 
-  if (alerts.wind !== false && (curWind >= 35 || curGust >= 50)) return 'wind';
-  if (alerts.fog !== false && [45, 48].includes(curCode)) return 'fog';
+  // Rüzgâr: resmî eşiğe yakın, 40 km/sa veya hamle 55
+  if (alerts.wind !== false && (curWind >= 40 || curGust >= 55)) return 'wind';
 
-  // Kombi tasarruf / ısınma hatırlatması (19°C üzeri, uygulama ile aynı eşik)
-  if (alerts.warm_kombi !== false && Number.isFinite(curTemp) && curTemp > 19) return 'warm_kombi';
+  // Sis: sis kodu veya görüş mesafesi 1 km altı
+  const vis = Number(hourly.visibility?.[startIdx]);
+  if (alerts.fog !== false && ([45, 48].includes(curCode) || (Number.isFinite(vis) && vis > 0 && vis < 1000))) return 'fog';
+
+  // Kombi ısınma: gündüz 19°C üstü ve bu gece en düşük 10°C ve üstü
+  const tomMinWarm = Number(daily.temperature_2m_min?.[1]);
+  if (alerts.warm_kombi !== false && Number.isFinite(curTemp) && curTemp > 19 &&
+      Number.isFinite(tomMinWarm) && tomMinWarm >= 10) return 'warm_kombi';
 
   return null;
 }
@@ -224,7 +252,7 @@ export default {
           if (Number.isFinite(Number(s.lat)) && Math.abs(Number(s.lat)) <= 90 &&
               Number.isFinite(Number(s.lon)) && Math.abs(Number(s.lon)) <= 180) {
             try {
-              const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability,weather_code&daily=temperature_2m_min,temperature_2m_max&forecast_days=2&timezone=auto`;
+              const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability,weather_code,visibility&daily=temperature_2m_min,temperature_2m_max&forecast_days=2&timezone=auto`;
               const wr = await fetch(wUrl);
               if (wr.ok) {
                 const wd = await wr.json();

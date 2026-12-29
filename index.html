@@ -6991,20 +6991,58 @@
         const curTemp = Number(state.weather.current?.temp);
         const curWind = Number(state.weather.current?.windKmh ?? 0);
         const curGust = Number(state.weather.current?.windGust ?? 0);
-        if (!quiet && state.notif.alertPrecip !== false && all?.times?.length && all?.currentHour) {
+        let sentOneAlert = false;
+        const _startIdx = Math.max(0, (all?.times || []).findIndex(t => t === all?.currentHour));
+        const _codeAt = (i) => Number(all?.codes?.[i] ?? -1);
+        const _probAt = (i) => Number(all?.probabilities?.[i] ?? all?.precips?.[i] ?? 0);
+        // Fırtına: sürüyorsa sessiz saatte de, önümüzdeki 2 saatteyse önceden
+        if (state.notif.alertPrecip !== false && all?.times?.length && all?.currentHour) {
+          const stormKey = date + '_alert_storm';
+          if (!sent[stormKey]) {
+            let stormWhen = '';
+            if ([95,96,99].includes(_codeAt(_startIdx))) stormWhen = 'şimdi';
+            else if (!quiet) {
+              for (let i = _startIdx + 1; i < Math.min(_startIdx + 3, all.times.length); i++) {
+                if ([95,96,99].includes(_codeAt(i))) { stormWhen = all.times[i].slice(11,16) + ' civarı'; break; }
+              }
+            }
+            if (stormWhen && await sendSystemNotif(`Fırtına Uyarısı · ${loc}`, false, `${loc}: ${stormWhen} fırtına ve şimşek ${stormWhen === 'şimdi' ? 'riski var' : 'başlayabilir'}, dikkatli olun.`)) {
+              sent[stormKey] = Date.now(); sentOneAlert = true;
+              try { localStorage.setItem('hk_daily_notif_sent_v1', JSON.stringify(sent)); } catch (_) {}
+            }
+          }
+        }
+        // Kar: önümüzdeki 3 saatte kar kodu + %50 ihtimal
+        if (!sentOneAlert && !quiet && state.notif.alertPrecip !== false && all?.times?.length && all?.currentHour) {
+          const snowKey = date + '_alert_snow';
+          if (!sent[snowKey]) {
+            let snowWhen = '';
+            if ([71,73,75,77,85,86].includes(_codeAt(_startIdx))) snowWhen = 'şimdi';
+            else {
+              for (let i = _startIdx + 1; i < Math.min(_startIdx + 4, all.times.length); i++) {
+                if ([71,73,75,77,85,86].includes(_codeAt(i)) && _probAt(i) >= 50) { snowWhen = all.times[i].slice(11,16) + ' civarı'; break; }
+              }
+            }
+            if (snowWhen && await sendSystemNotif(`Kar Uyarısı · ${loc}`, false, `${loc}: ${snowWhen} kar yağışı ${snowWhen === 'şimdi' ? 'etkili, buzlanmaya dikkat' : 'başlayabilir'}.`)) {
+              sent[snowKey] = Date.now(); sentOneAlert = true;
+              try { localStorage.setItem('hk_daily_notif_sent_v1', JSON.stringify(sent)); } catch (_) {}
+            }
+          }
+        }
+        if (!sentOneAlert && !quiet && state.notif.alertPrecip !== false && all?.times?.length && all?.currentHour) {
           const pKey = date + '_alert_precip';
           if (!sent[pKey]) {
             const startIdx = Math.max(0, all.times.findIndex(t => t === all.currentHour));
-            for (let i = startIdx; i < Math.min(startIdx + 4, all.times.length); i++) {
+            for (let i = startIdx; i < Math.min(startIdx + 3, all.times.length); i++) {
               const prob = Number(all.probabilities?.[i] ?? all.precips?.[i] ?? 0);
               const code = Number(all.codes?.[i] ?? 0);
               const isSnow = [71,73,75,77,85,86].includes(code);
               const isRain = [51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(code);
-              if (prob >= 50 && (isSnow || isRain || prob >= 60)) {
+              if ((prob >= 40 && (isSnow || isRain)) || prob >= 60) {
                 const when = i === startIdx ? 'şimdi' : all.times[i].slice(11,16) + ' civarı';
                 const kind = isSnow ? 'Kar yağışı' : 'Yağmur';
                 if (await sendSystemNotif(`${kind} Uyarısı · ${loc}`, false, `${loc}: ${when} ${kind.toLocaleLowerCase('tr')} bekleniyor (%${Math.round(prob)}).`)) {
-                  sent[pKey] = Date.now();
+                  sent[pKey] = Date.now(); sentOneAlert = true;
                   try { localStorage.setItem('hk_daily_notif_sent_v1', JSON.stringify(sent)); } catch (_) {}
                 }
                 break;
@@ -7012,41 +7050,45 @@
             }
           }
         }
-        if (state.notif.alertFreeze !== false) {
+        if (!sentOneAlert && state.notif.alertFreeze !== false) {
           const fKey = date + '_alert_freeze';
           const todayMin = Number(state.weather.daily?.[0]?.min);
           const tomMin = Number(state.weather.daily?.[1]?.min);
           const coolingDrop = Number.isFinite(todayMin) && Number.isFinite(tomMin) ? (todayMin - tomMin) : 0;
-          if (!sent[fKey] && ((Number.isFinite(curTemp) && curTemp <= (quiet ? -5 : 0)) || (!quiet && coolingDrop >= 5 && Number.isFinite(tomMin) && tomMin <= 2))) {
+          if (!sent[fKey] && ((Number.isFinite(curTemp) && curTemp <= (quiet ? -5 : 0)) || (!quiet && coolingDrop >= 5 && Number.isFinite(tomMin) && tomMin <= 2) || (!quiet && now.getHours() >= 16 && Number.isFinite(tomMin) && tomMin <= 0))) {
             const msg = (Number.isFinite(curTemp) && curTemp <= 0)
               ? `${loc}: Sıcaklık ${curTemp}°C. Don riski var, kombi ayarını kontrol edin.`
-              : `${loc}: Yarın en düşük sıcaklık ${tomMin}°C (${coolingDrop}°C daha soğuk).`;
+              : (now.getHours() >= 16 && Number.isFinite(tomMin) && tomMin <= 0)
+                ? `${loc}: Bu gece don bekleniyor, en düşük ${tomMin}°C.`
+                : `${loc}: Yarın en düşük sıcaklık ${tomMin}°C (${coolingDrop}°C daha soğuk).`;
             if (await sendSystemNotif(`Don / Soğuma Uyarısı · ${loc}`, false, msg)) {
-              sent[fKey] = Date.now();
+              sent[fKey] = Date.now(); sentOneAlert = true;
               try { localStorage.setItem('hk_daily_notif_sent_v1', JSON.stringify(sent)); } catch (_) {}
             }
           }
         }
-        if (!quiet && state.notif.alertWind !== false) {
+        if (!sentOneAlert && !quiet && state.notif.alertWind !== false) {
           const wKey = date + '_alert_wind';
-          if (!sent[wKey] && (curWind >= 35 || curGust >= 50)) {
+          if (!sent[wKey] && (curWind >= 40 || curGust >= 55)) {
             const msg = `${loc}: Kuvvetli rüzgâr (${Math.round(curWind)} km/sa, hamle ${Math.round(curGust)} km/sa).`;
             if (await sendSystemNotif(`Rüzgâr Uyarısı · ${loc}`, false, msg)) {
-              sent[wKey] = Date.now();
+              sent[wKey] = Date.now(); sentOneAlert = true;
               try { localStorage.setItem('hk_daily_notif_sent_v1', JSON.stringify(sent)); } catch (_) {}
             }
           }
         }
         const _curIdx = (all?.times || []).findIndex(t => t === all?.currentHour);
         const curCode = _curIdx >= 0 ? Number(all?.codes?.[_curIdx] ?? -1) : -1;
-        if (!quiet && state.notif.alertFog !== false && [45, 48].includes(curCode)) {
+        const curVisKm = Number(state.weather.current?.visibilityKm ?? 99);
+        if (!sentOneAlert && !quiet && state.notif.alertFog !== false && ([45, 48].includes(curCode) || (curVisKm > 0 && curVisKm < 1))) {
           const fogKey = date + '_alert_fog';
-          if (!sent[fogKey] && await sendSystemNotif(`Sis Uyarısı · ${loc}`, false, `${loc}: Sisli hava, görüş mesafesi düşük olabilir.`)) {
-            sent[fogKey] = Date.now();
+          if (!sent[fogKey] && await sendSystemNotif(`Sis Uyarısı · ${loc}`, false, `${loc}: Sisli hava, görüş mesafesi düşük olabilir.${curVisKm > 0 && curVisKm < 1 ? ' Görüş yaklaşık ' + Math.round(curVisKm * 1000) + ' m.' : ''}`)) {
+            sent[fogKey] = Date.now(); sentOneAlert = true;
             try { localStorage.setItem('hk_daily_notif_sent_v1', JSON.stringify(sent)); } catch (_) {}
           }
         }
-        if (!quiet && state.notif.alertWarm !== false && Number.isFinite(curTemp) && curTemp > 19) {
+        const tomMinWarm = Number(state.weather.daily?.[1]?.min);
+        if (!sentOneAlert && !quiet && state.notif.alertWarm !== false && Number.isFinite(curTemp) && curTemp > 19 && Number.isFinite(tomMinWarm) && tomMinWarm >= 10) {
           let warmActive = false;
           try { warmActive = localStorage.getItem('hk_warm_active') === '1'; } catch (_) {}
           if (!warmActive && await sendSystemNotif(`Kombi Hatırlatması · ${loc}`, false, `${loc}: Hava ısındı (${Math.round(curTemp)}°C), kombiyi kapatabilirsin.`)) {

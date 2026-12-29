@@ -1,4 +1,4 @@
-const APP_CACHE = 'hk-app-v3';
+const APP_CACHE = 'hk-app-v4';
 const CDN_CACHE = 'hk-cdn-v1';
 const PREFS_CACHE = 'hk-sw-prefs-v1';
 const PREFS_URL = '/__hk_push_prefs__';
@@ -137,18 +137,42 @@ function detectImportantAlert(d, prefs) {
   const curTemp = Number(cur.temperature_2m);
   const curWind = Number(cur.wind_speed_10m ?? 0);
   const curGust = Number(cur.wind_gusts_10m ?? 0);
+  const times = Array.isArray(hourly.time) ? hourly.time : [];
+  const curHour = String(cur.time || '').slice(0, 13);
+  let startIdx = times.findIndex((t) => String(t).slice(0, 13) === curHour);
+  if (startIdx < 0) startIdx = 0;
+  const codeAt = (i) => Number(hourly.weather_code?.[i] ?? -1);
+  const probAt = (i) => Number(hourly.precipitation_probability?.[i] ?? 0);
+  const timeAt = (i) => String(times[i] || '').slice(11, 16);
+  const isStorm = (c) => [95, 96, 99].includes(c);
+  const isSnow = (c) => [71, 73, 75, 77, 85, 86].includes(c);
+  const hour = new Date().getHours();
 
-  // 1) Fırtına / şimşek (kritik öncelik)
-  if (prefs.alertPrecip !== false && [95, 96, 99].includes(curCode)) {
+  // 1) Fırtına / şimşek (kritik öncelik), önümüzdeki 2 saatteyse önceden haber ver
+  if (prefs.alertPrecip !== false && isStorm(curCode)) {
     return { tag: 'hk-alert-storm', critical: true, text: 'Fırtına ve şimşek riski var, dikkatli olun.' };
   }
-
-  // 2) Kar yağışı (kritik öncelik)
-  if (prefs.alertPrecip !== false && [71, 73, 75, 77, 85, 86].includes(curCode)) {
-    return { tag: 'hk-alert-snow', critical: true, text: 'Kar yağışı etkili, buzlanmaya dikkat.' };
+  if (prefs.alertPrecip !== false) {
+    for (let i = startIdx + 1; i < Math.min(startIdx + 3, times.length); i++) {
+      if (isStorm(codeAt(i))) {
+        return { tag: 'hk-alert-storm', critical: true, text: `${timeAt(i)} civarı fırtına ve şimşek başlayabilir.` };
+      }
+    }
   }
 
-  // 3) Don (Worker ile aynı sıra) / ani soğuma (past_days=1 nedeniyle index 1=bugün, 2=yarın)
+  // 2) Kar yağışı (kritik öncelik), önümüzdeki 3 saatteyse önceden haber ver
+  if (prefs.alertPrecip !== false && isSnow(curCode)) {
+    return { tag: 'hk-alert-snow', critical: true, text: 'Kar yağışı etkili, buzlanmaya dikkat.' };
+  }
+  if (prefs.alertPrecip !== false) {
+    for (let i = startIdx + 1; i < Math.min(startIdx + 4, times.length); i++) {
+      if (isSnow(codeAt(i)) && probAt(i) >= 50) {
+        return { tag: 'hk-alert-snow', critical: false, text: `${timeAt(i)} civarı kar yağışı başlayabilir (%${Math.round(probAt(i))}).` };
+      }
+    }
+  }
+
+  // 3) Don / ani soğuma (past_days=1 nedeniyle index 1=bugün, 2=yarın)
   if (prefs.alertFreeze !== false) {
     const todayMin = Number(daily.temperature_2m_min?.[1] ?? daily.temperature_2m_min?.[0]);
     const tomMin = Number(daily.temperature_2m_min?.[2] ?? daily.temperature_2m_min?.[1]);
@@ -156,45 +180,47 @@ function detectImportantAlert(d, prefs) {
     if (Number.isFinite(curTemp) && curTemp <= 0) {
       return { tag: 'hk-alert-freeze', critical: true, text: `Sıcaklık ${Math.round(curTemp)}°C — don ve buzlanma riski.` };
     }
+    if (hour >= 16 && Number.isFinite(tomMin) && tomMin <= 0) {
+      return { tag: 'hk-alert-freeze', critical: false, text: `Bu gece don bekleniyor, en düşük ${Math.round(tomMin)}°C.` };
+    }
     if (coolingDrop >= 5 && Number.isFinite(tomMin) && tomMin <= 2) {
       return { tag: 'hk-alert-freeze', critical: false, text: `Yarın en düşük ${Math.round(tomMin)}°C (${Math.round(coolingDrop)}°C daha soğuk).` };
     }
   }
 
-  // 4) Yaklaşan veya süren yağış (tahmini bitiş saati dahil)
-  if (prefs.alertPrecip !== false && Array.isArray(hourly.time) && hourly.time.length) {
-    const curHour = String(cur.time || '').slice(0, 13);
-    const startIdx = Math.max(0, hourly.time.findIndex((t) => String(t).slice(0, 13) === curHour));
-    for (let i = startIdx; i < Math.min(startIdx + 4, hourly.time.length); i++) {
-      const prob = Number(hourly.precipitation_probability?.[i] ?? 0);
-      const code = Number(hourly.weather_code?.[i] ?? -1);
-      const isWet = isWetCode(code);
-      if (prob >= 50 && (isWet || prob >= 60)) {
-        const isSnow = [71, 73, 75, 77, 85, 86].includes(code);
-        const kind = isSnow ? 'Kar' : 'Yağmur';
+  // 4) Yaklaşan veya süren yağış: önümüzdeki 3 saat, %40 + yağış kodu veya %60
+  if (prefs.alertPrecip !== false && times.length) {
+    for (let i = startIdx; i < Math.min(startIdx + 3, times.length); i++) {
+      const prob = probAt(i);
+      const code = codeAt(i);
+      if ((prob >= 40 && isWetCode(code)) || prob >= 60) {
+        const kind = isSnow(code) ? 'Kar' : 'Yağmur';
         if (i === startIdx) {
           const endHour = findPrecipEndHour(hourly, startIdx);
           const endNote = endHour ? ` — ~${endHour} civarı dinebilir` : '';
           return { tag: 'hk-alert-precip', critical: false, text: `${kind} sürüyor (%${Math.round(prob)})${endNote}.` };
         }
-        const when = `${String(hourly.time[i]).slice(11, 16)} civarı başlayabilir`;
-        return { tag: 'hk-alert-precip', critical: false, text: `${kind} ${when} (%${Math.round(prob)}).` };
+        return { tag: 'hk-alert-precip', critical: false, text: `${kind} ${timeAt(i)} civarı başlayabilir (%${Math.round(prob)}).` };
       }
     }
   }
 
-  // 5) Kuvvetli rüzgâr
-  if (prefs.alertWind !== false && (curWind >= 35 || curGust >= 50)) {
+  // 5) Kuvvetli rüzgâr: 40 km/sa veya hamle 55
+  if (prefs.alertWind !== false && (curWind >= 40 || curGust >= 55)) {
     return { tag: 'hk-alert-wind', critical: false, text: `Kuvvetli rüzgâr (${Math.round(curWind)} km/sa, hamle ${Math.round(curGust)} km/sa).` };
   }
 
-  // 6) Yoğun sis
-  if (prefs.alertFog !== false && [45, 48].includes(curCode)) {
-    return { tag: 'hk-alert-fog', critical: false, text: 'Sisli hava — görüş mesafesi düşük olabilir.' };
+  // 6) Yoğun sis: sis kodu veya görüş 1 km altı
+  const vis = Number(hourly.visibility?.[startIdx]);
+  if (prefs.alertFog !== false && ([45, 48].includes(curCode) || (Number.isFinite(vis) && vis > 0 && vis < 1000))) {
+    const visNote = Number.isFinite(vis) && vis > 0 && vis < 1000 ? ` Görüş yaklaşık ${Math.max(100, Math.round(vis / 100) * 100)} m.` : '';
+    return { tag: 'hk-alert-fog', critical: false, text: `Sisli hava — görüş mesafesi düşük olabilir.${visNote}` };
   }
 
-  // 7) Kombi ısınma hatırlatması (19°C üzeri, uygulama ile aynı eşik)
-  if (prefs.alertWarm !== false && Number.isFinite(curTemp) && curTemp > 19) {
+  // 7) Kombi ısınma: 19°C üstü ve bu gece en düşük 10°C ve üstü
+  const tomMinWarm = Number(daily.temperature_2m_min?.[2] ?? daily.temperature_2m_min?.[1]);
+  if (prefs.alertWarm !== false && Number.isFinite(curTemp) && curTemp > 19 &&
+      Number.isFinite(tomMinWarm) && tomMinWarm >= 10) {
     return { tag: 'hk-alert-warm', critical: false, text: `Hava ısındı (${Math.round(curTemp)}°C), kombiyi kapatabilirsin.` };
   }
 
@@ -252,7 +278,7 @@ self.addEventListener('push', (event) => {
     let requireInteraction = false;
 
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${prefs.lat}&longitude=${prefs.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability,weather_code&daily=temperature_2m_min,temperature_2m_max&past_days=1&forecast_days=2&timezone=auto`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${prefs.lat}&longitude=${prefs.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability,weather_code,visibility&daily=temperature_2m_min,temperature_2m_max&past_days=1&forecast_days=2&timezone=auto`;
       const r = await fetch(url);
       if (r.ok) {
         const d = await r.json();
