@@ -3851,7 +3851,7 @@
 </div>
 <div id="hkKombiCard" class="glass-card hk-c">
   <h3 class="text-main">Kombi</h3>
-  <label class="hk-f text-main">Kombi türü<select id="meterBoiler" class="hk-select"><option value="condensing">Yoğuşmalı</option><option value="conventional">Konvansiyonel (eski tip)</option></select></label>
+  <label class="hk-f text-main">Kombi türü<select id="meterBoiler" class="hk-select"><option value="condensing">Yoğuşmalı</option><option value="conventional">Yoğuşmasız (Eski Tip)</option></select></label>
   <label class="hk-f text-main"><span>Kaç derecede yakıyorsun?</span><input id="meterKombi" type="range" min="35" max="75" step="1"></label>
   <div class="hk-two">
     <div class="hk-num text-main"><span class="hk-small">Seninki</span><b id="meterKombiVal">50°C</b></div>
@@ -4085,7 +4085,7 @@
         <i data-lucide="cloud-sun" class="w-[18px] h-[18px]"></i><span>Hava</span>
       </button>
       <button type="button" data-nav="enerji" class="nav-btn">
-        <i data-lucide="flame" class="w-[18px] h-[18px]"></i><span>Enerji</span>
+        <i data-lucide="flame" class="w-[18px] h-[18px]"></i><span>Doğalgaz</span>
       </button>
       <button type="button" data-nav="ayarlar" class="nav-btn">
         <i data-lucide="sliders-horizontal" class="w-[18px] h-[18px]"></i><span>Ayarlar</span>
@@ -5290,6 +5290,7 @@
       [['meterLastDate', m.lastDate], ['meterPrevVal', m.prev], ['meterCurrVal', m.curr], ['meterKombi', water]]
         .forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v ?? ''; });
       $('meterBoiler').value = state.boilerType;
+      if ($('boilerTypeSelect')) $('boilerTypeSelect').value = state.boilerType;
       $('meterKombiVal').textContent = water + '°C';
 
       const info = BOTAS_CITIES[state.selectedBotasCityKey] || BOTAS_CITIES.ankara;
@@ -6682,7 +6683,7 @@
       });
 
       // Konfor view BOTAŞ detail
-      document.getElementById('konforCitySub').textContent = `${botas.cityDisplay} · ${botas.company}`;
+      document.getElementById('konforCitySub').textContent = `${state.weather.locationName || botas.cityDisplay} · ${botas.company}`;
       document.getElementById('botasCityMonthText').textContent = `${botas.cityDisplay} · ${botas.company} · ${botas.monthName} ${botas.year}`;
       const qs = document.getElementById('botasCityQuickSelect');
       if (qs.value !== botas.cityKey) qs.value = botas.cityKey;
@@ -6902,6 +6903,8 @@
 
     async function fetchWeatherByCoords(lat, lon, label, provinceKey) {
       if (typeof fetchAirQuality === 'function') fetchAirQuality(lat, lon);
+      // Etiket "İlçe / İl" biçimindeyse ili oradan al; yoksa en yakın il merkezi
+      if (!provinceKey && String(label || '').includes(' / ')) provinceKey = provinceKeyByName(String(label).split(' / ').pop().trim());
       const nearestKey = (provinceKey && BOTAS_CITIES[provinceKey]) ? provinceKey : findNearestProvinceKey(lat, lon);
       state.selectedBotasCityKey = nearestKey;
       state.customLimit = null;
@@ -7812,7 +7815,7 @@
     function getCurrentMeterProjection() {
       const m3Txt = document.getElementById('meterProjM3')?.textContent || document.getElementById('meterUsedM3')?.textContent || '0';
       const billTxt = document.getElementById('meterProjBill')?.textContent || '0';
-      const m3 = parseFloat(m3Txt.replace(/[^0-9,.-]/g, '').replace(',', '.')) || 0;
+      const m3 = parseFloat(m3Txt.replace(/[^0-9,.-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
       const bill = parseFloat(billTxt.replace(/[^0-9,.-]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
       return { m3, bill };
     }
@@ -8216,7 +8219,7 @@
       const fb = document.getElementById('quickAddFeedback');
       if (m3 <= 0 && bill <= 0) {
         if (fb) {
-          fb.textContent = mode === 'weather' ? 'Önce hava durumu verisinin yüklenmesini bekle.' : 'Önce yukarıdaki 3 sayaç bilgisini doldur.';
+          fb.textContent = mode === 'weather' ? 'Önce hava durumu verisinin yüklenmesini bekle.' : 'Önce sayaç bilgilerini doldur.';
           fb.className = 'text-[11px] font-semibold text-amber-300 text-center';
           fb.classList.remove('hidden');
         }
@@ -9014,6 +9017,10 @@ document.addEventListener('contextmenu', function (e) {
   // Sayfa başlığı
   const head = view.firstElementChild;
   head.querySelector('h2').textContent = 'Doğalgaz';
+  head.querySelector('h2').className = 'text-lg font-bold text-main';
+  head.className = 'glass-card hk-c';
+  head.style.gap = '2px';
+  $('konforCitySub').className = 'text-sm font-semibold text-main';
   const tariff = $('tariffRetailBtn').parentElement;
 
   $('meterBoiler').addEventListener('change', (e) => { state.boilerType = e.target.value; savePrefs(); renderAll(); });
