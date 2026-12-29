@@ -1023,9 +1023,9 @@
       white-space: nowrap; color: #d6e5f5 !important;
     }
     html[data-theme="light"] .forecast-date { color: #334155 !important; }
-    .bottom-nav, .bottom-nav .nav-btn, [data-enerji-sub] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
     body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+      .bottom-nav, .bottom-nav .nav-btn, [data-enerji-sub] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   </style>
 
   <style id="weather-synced-background">
@@ -3815,58 +3815,36 @@
             <div class="min-w-0">
               <h3 class="text-sm font-bold text-main flex items-center gap-1.5">
                 <i data-lucide="activity" class="w-4 h-4 text-cyan-300 shrink-0"></i>
-                <span>Sayaç Takibi &amp; Fatura Tahmini</span>
+                <span>Fatura Tahmini</span>
               </h3>
-              <p id="meterSubtitle" class="text-[11px] text-muted-hk mt-0.5">Yöntemi seç, ay sonunda yaklaşık ne ödeyeceğini hemen gör.</p>
+              <p id="meterSubtitle" class="text-[11px] text-muted-hk mt-0.5">Son faturanı gir, sıradaki faturayı tahmin edelim.</p>
             </div>
             <span id="meterStatusBadge" class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Güvenli</span>
-          </div>
-
-          <!-- Tahmin Yöntemi: Sayaçtan (A) / Havadan (B) -->
-          <div class="seg-track grid grid-cols-2 rounded-2xl p-1 text-[11px] font-bold">
-            <button type="button" data-est-mode="meter" class="est-mode-btn py-1.5 rounded-xl bg-cyan-500/30 text-white transition">Sayaçtan</button>
-            <button type="button" data-est-mode="weather" class="est-mode-btn py-1.5 rounded-xl text-muted-hk transition">Havadan (Otomatik)</button>
-          </div>
-
-          <!-- Havadan otomatik bilgi kutusu -->
-          <div id="meterWeatherInfoBox" class="hidden rounded-2xl p-3 text-[11px] space-y-1" style="background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.34);">
-            <p class="font-bold text-main">Sayaç bakmadan otomatik tahmin</p>
-            <p id="meterWeatherInfoText" class="text-sub leading-snug">Şehrinin sıcaklığı ile evinin yalıtım ve kombi ayarına göre aylık tüketim hesaplanır.</p>
           </div>
 
           <!-- Adım adım sade girişler -->
           <div id="meterInputsBlock" class="space-y-2.5">
             <label class="block min-w-0 overflow-hidden">
-              <span class="text-[11px] font-semibold text-main block mb-1">1. Son fatura tarihi</span>
+              <span class="text-[11px] font-semibold text-main block mb-1">1. Son faturanın okuma tarihi</span>
               <input id="meterLastDate" type="date" class="hk-input w-full min-w-0 max-w-full tabular-nums" />
             </label>
-            <div class="grid grid-cols-2 gap-2.5">
+            <label class="block min-w-0"><span class="text-[11px] font-semibold text-main block mb-1">2. Gelen faturadaki tüketim (m³)</span>
+<input id="meterBillM3" type="number" inputmode="decimal" min="0" placeholder="ör. 120" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm tabular-nums" /></label>
+<label class="block min-w-0"><span class="text-[11px] font-semibold text-main block mb-1">3. Kombiyi kaç derecede yakıyorsun? <b id="meterKombiVal">50°C</b></span>
+<input id="meterKombi" type="range" min="35" max="75" step="1" class="w-full" /></label>
+<p class="text-[11px] text-muted-hk">İstersen sayacı da gir, tahmin daha doğru olur:</p>
+<div class="grid grid-cols-2 gap-2.5">
               <label class="block min-w-0">
-                <span class="text-[11px] font-semibold text-main block mb-0.5">2. Eski sayaç sayısı</span>
+                <span class="text-[11px] font-semibold text-main block mb-0.5">Faturadaki sayaç</span>
                 <span class="text-[9.5px] text-muted-hk block mb-1">Son faturadaki (m³)</span>
                 <input id="meterPrevVal" type="number" min="0" step="1" placeholder="ör. 1240" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm font-semibold tabular-nums" />
               </label>
               <label class="block min-w-0">
-                <span class="text-[11px] font-semibold text-main block mb-0.5">3. Bugünkü sayaç</span>
+                <span class="text-[11px] font-semibold text-main block mb-0.5">Bugünkü sayaç</span>
                 <span class="text-[9.5px] text-muted-hk block mb-1">Ekranda yazan (m³)</span>
                 <input id="meterCurrVal" type="number" min="0" step="1" placeholder="ör. 1365" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm font-semibold tabular-nums" />
               </label>
             </div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <label class="block min-w-0">
-                <span class="text-[11px] font-semibold text-main block mb-0.5">4. Kombiyi kaç derecede yakıyorsun?</span>
-                <span id="meterRecWater" class="text-[9.5px] block mb-1" style="color:#fcd34d;">Önerilen: —</span>
-                <input id="meterUserWater" type="number" min="0" max="80" step="1" placeholder="ör. 50" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm font-semibold tabular-nums" />
-              </label>
-              <label class="block min-w-0">
-                <span class="text-[11px] font-semibold text-main block mb-0.5">5. Son fatura tutarı (TL)</span>
-                <span class="text-[9.5px] text-muted-hk block mb-1">İsteğe bağlı, karşılaştırma için</span>
-                <input id="meterLastAmount" type="number" min="0" step="0.01" placeholder="ör. 2845" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm font-semibold tabular-nums" />
-              </label>
-            </div>
-            <button id="billPhotoBtn" type="button" class="w-full rounded-2xl py-2.5 px-3 text-xs font-bold text-white" style="background:linear-gradient(135deg,#7c3aed,#5b21b6);">Faturanın Fotoğrafından Oku</button>
-            <input id="billPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
-            <p id="billPhotoFeedback" class="hidden text-[11px] font-semibold text-center" style="color:#fcd34d;"></p>
             <details class="rounded-xl px-3 py-1.5 text-[11px]" style="background:var(--glass-bg-soft);border:1px solid var(--glass-border);">
               <summary class="cursor-pointer font-semibold text-muted-hk select-none">İleri ayarlar (K Faktörü · genelde dokunmayın)</summary>
               <div class="pt-2 pb-1 space-y-1.5">
@@ -3884,7 +3862,7 @@
           <!-- Büyük ve Net Sonuç Kartı: Tahmini Fatura -->
           <div id="meterBillCard" class="rounded-2xl p-3.5 flex items-center justify-between gap-2" style="background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.36);">
             <div>
-              <p class="text-[11px] font-semibold text-emerald-300">Ay Sonu Tahmini Fatura</p>
+              <p class="text-[11px] font-semibold text-emerald-300">Sıradaki Tahmini Fatura</p>
               <p id="meterProjPrice" class="text-[10px] text-emerald-300/90 tabular-nums mt-0.5">K1 · 17,56 TL/m³</p>
             </div>
             <p id="meterProjBill" class="text-2xl font-extrabold text-emerald-200 tabular-nums">0 TL</p>
@@ -3907,7 +3885,7 @@
               <p class="text-[9.5px] text-muted-hk">gün başına</p>
             </div>
             <div class="rounded-2xl p-2.5 text-center" style="background:var(--glass-bg-soft);border:1px solid var(--glass-border);">
-              <p class="text-[10px] text-muted-hk">Ay Sonu</p>
+              <p class="text-[10px] text-muted-hk">Fatura Toplamı</p>
               <p id="meterProjM3" class="text-sm font-extrabold text-main tabular-nums mt-0.5">0 m³</p>
               <p id="meterProjKwh" class="text-[9.5px] text-muted-hk tabular-nums">~0 kWh</p>
             </div>
@@ -4124,10 +4102,10 @@
             </div>
             <div class="flex items-center justify-between gap-2">
               <div>
-                <p class="text-xs font-semibold text-main">Isınınca Kombi Hatırlatması</p>
-                <p class="text-[10px] text-muted-hk">Hava 19°C üstüne çıkınca bir kez hatırlatır</p>
+                <p class="text-xs font-semibold text-main">Kombiyi Kapatma</p>
+                <p class="text-[10px] text-muted-hk">Havalar ısındığında bir kez hatırlatır</p>
               </div>
-              <button id="alertWarmToggle" type="button" class="switch-track on shrink-0" role="switch" aria-checked="true" aria-label="Isınınca Kombi Hatırlatması">
+              <button id="alertWarmToggle" type="button" class="switch-track on shrink-0" role="switch" aria-checked="true" aria-label="Kombiyi Kapatma Hatırlatması">
                 <span class="switch-thumb"></span>
               </button>
             </div>
@@ -4328,6 +4306,7 @@
       weatherSavedAt = Date.now();
       weatherLoading = false;
       weatherFailed = false;
+      setTimeout(() => { try { if (pushWorkerUrl && state.notif.enabled) syncPushSubscription(false); } catch (_) {} }, 500);
       try {
         const cache = readWeatherCache();
         cache[key] = { weather: state.weather, sunrise: state.sunrise, sunset: state.sunset, savedAt: weatherSavedAt, lat, lon, cityKey: state.selectedBotasCityKey };
@@ -4359,7 +4338,7 @@
       if (sn) Object.assign(state.notif, JSON.parse(sn));
       if (typeof state.notif.alertPrecip !== 'boolean') state.notif.alertPrecip = true;
       if (typeof state.notif.alertFreeze !== 'boolean') state.notif.alertFreeze = true;
-      if (typeof state.notif.alertWind !== 'boolean') state.notif.alertWind = true; if (typeof state.notif.alertWarm !== 'boolean') state.notif.alertWarm = true;
+      if (typeof state.notif.alertWind !== 'boolean') state.notif.alertWind = true;
     } catch (_) {}
 
     function savePrefs() {
@@ -4847,7 +4826,7 @@
       return {...base,...energyNotes,energyContext,energyNotes};
     }
 
-    function computeBotas(temp, kombiRoom, kombiWater) { const _d7 = (state.weather?.daily || []).slice(0, 7).filter(d => Number.isFinite(d?.min) && Number.isFinite(d?.max)); if (_d7.length >= 3) temp = _d7.reduce((s, d) => s + (d.min + d.max) / 2, 0) / _d7.length; if (Number(state.meter?.userWater) > 0) kombiWater = Number(state.meter.userWater);
+    function computeBotas(temp, kombiRoom, kombiWater) {
       const now = new Date();
       const monthIdx = now.getMonth();
       const daysInMonth = MONTH_DAYS[monthIdx];
@@ -5317,144 +5296,120 @@
     function loadMeter() {
       try {
         const raw = localStorage.getItem('havakonfor_meter');
-        if (raw) return JSON.parse(raw);
+        if (raw) { const m = JSON.parse(raw); if (!(m.prev === 1240 && m.curr === 1324)) return m; }
       } catch (_) {}
       return { lastDate: '', prev: '', curr: '' };
     }
     state.meter = loadMeter();
+    document.getElementById('botasEstBill')?.parentElement.classList.add('hidden');
 
     function saveMeter() {
       try { localStorage.setItem('havakonfor_meter', JSON.stringify(state.meter)); } catch (_) {}
     }
 
-    function renderCalc() {
-      const dateEl = document.getElementById('meterLastDate');
-      const prevEl = document.getElementById('meterPrevVal');
-      const currEl = document.getElementById('meterCurrVal');
-      if (!dateEl || !prevEl || !currEl) return;
+    const hkDaily = {};
+    function hkLoadDaily() {
+      const info = BOTAS_CITIES[state.selectedBotasCityKey] || BOTAS_CITIES.ankara;
+      const lat = state.activeLat ?? info.lat, lon = state.activeLon ?? info.lon;
+      const key = Number(lat).toFixed(2) + ',' + Number(lon).toFixed(2);
+      if (hkDaily[key]) return hkDaily[key];
+      let saved = null;
+      try { const c = JSON.parse(localStorage.getItem('hk_daily_v1') || 'null'); if (c && c.key === key) saved = c.days; } catch (_) {}
+      const entry = hkDaily[key] = { days: saved, failed: false };
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_mean&past_days=92&forecast_days=16&timezone=auto`)
+        .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+        .then((j) => {
+          entry.days = {};
+          j.daily.time.forEach((t, i) => { const v = j.daily.temperature_2m_mean[i]; if (v != null) entry.days[t] = v; });
+          try { localStorage.setItem('hk_daily_v1', JSON.stringify({ key, days: entry.days })); } catch (_) {}
+          renderCalc();
+        })
+        .catch(() => { entry.failed = true; renderCalc(); setTimeout(() => delete hkDaily[key], 60000); });
+      return entry;
+    }
 
-      if (document.activeElement !== dateEl) dateEl.value = state.meter.lastDate || '';
-      if (document.activeElement !== prevEl) prevEl.value = state.meter.prev ?? '';
-      if (document.activeElement !== currEl) currEl.value = state.meter.curr ?? '';
+    function renderCalc() {
+      const $ = (id) => document.getElementById(id);
+      if (!$('meterLastDate') || !$('meterBillM3')) return;
+      const m = state.meter;
+      const water = Number(m.kombi) || 50;
+      [['meterLastDate', m.lastDate], ['meterPrevVal', m.prev], ['meterCurrVal', m.curr], ['meterBillM3', m.billM3], ['meterKombi', water]]
+        .forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v ?? ''; });
+      $('meterKombiVal').textContent = water + '°C';
 
       const info = BOTAS_CITIES[state.selectedBotasCityKey] || BOTAS_CITIES.ankara;
-      const now = new Date();
-      const monthIdx = now.getMonth();
-      const daysInMonth = MONTH_DAYS[monthIdx];
-      const baseLimit = info.months[monthIdx] ?? 300;
-      const activeLimit = state.customLimit > 0 ? state.customLimit : baseLimit;
-      const retailP = state.customRetailPrice ?? (info.pEx * 1.2);
-      const k1Price = state.tariffMode === 'wholesale' ? BOTAS_WHOLESALE_K1 : state.tariffMode === 'exvat' ? (state.customRetailPrice ?? info.pEx) : retailP;
-      const k2Price = state.tariffMode === 'wholesale' ? BOTAS_WHOLESALE_K2 : (k1Price * (BOTAS_WHOLESALE_K2 / BOTAS_WHOLESALE_K1));
+      const now = new Date(); now.setHours(12, 0, 0, 0);
+      const limit = state.customLimit > 0 ? state.customLimit : (info.months[now.getMonth()] ?? 300);
+      const retail = state.customRetailPrice ?? (info.pEx * 1.2);
+      const k1 = state.tariffMode === 'wholesale' ? BOTAS_WHOLESALE_K1 : state.tariffMode === 'exvat' ? (state.customRetailPrice ?? info.pEx) : retail;
+      const k2 = state.tariffMode === 'wholesale' ? BOTAS_WHOLESALE_K2 : k1 * (BOTAS_WHOLESALE_K2 / BOTAS_WHOLESALE_K1);
+      const defK = PROVINCE_K_FACTOR[state.selectedBotasCityKey] ?? 1.0;
+      $('meterKFactor').placeholder = `Otomatik: ${String(defK).replace('.', ',')}`;
+      const kRaw = Number(m.kFactor);
+      const kf = kRaw >= 0.7 && kRaw <= 1.3 ? kRaw : defK;
+      $('meterTariffInfo').textContent = `${info.name} · ${info.company} · ${fmtNum(k1, 2)} TL/m³ · ${now.getFullYear() > 2026 ? 'Fiyatlar eski olabilir, faturandan kontrol et.' : 'Fiyatlar elle girildi, kendiliğinden güncellenmez.'}`;
 
-      const prev = Number(state.meter.prev);
-      const curr = Number(state.meter.curr);
-      const used = Number.isFinite(prev) && Number.isFinite(curr) && curr >= prev ? (curr - prev) : 0;
+      const empty = (msg) => {
+        ['meterUsedM3','meterUsedKwh','meterDailyAvg','meterProjM3','meterProjKwh','meterProjBill','meterProjPrice'].forEach((id) => { if ($(id)) $(id).textContent = '—'; });
+        $('meterStatusBadge').textContent = 'Bilgi bekleniyor';
+        $('meterDaysText').textContent = `İl limiti: ${fmtNum(limit, 0)} m³`;
+        $('meterPctText').textContent = '';
+        $('meterLimitBar').style.width = '0%';
+        $('meterAdviceText').textContent = msg;
+      };
 
-      const startDt = state.meter.lastDate ? new Date(state.meter.lastDate + 'T12:00:00') : new Date(now.getFullYear(), monthIdx, 1);
-      const elapsedDays = Math.max(1, Math.round((now - startDt) / 86400000)); let _dw = document.getElementById('meterDateWarn'); if (!_dw) { _dw = document.createElement('p'); _dw.id = 'meterDateWarn'; _dw.className = 'text-[10px] font-semibold'; _dw.style.color = '#fcd34d'; dateEl.insertAdjacentElement('afterend', _dw); } _dw.textContent = (state.meter.lastDate && elapsedDays > 60) ? 'Tarih eski, tahmin sapabilir.' : '';
-      const remainDays = Math.max(0, daysInMonth - elapsedDays);
+      const billM3 = Number(m.billM3) || 0;
+      const hasMeter = m.prev !== '' && m.curr !== '' && m.prev != null && m.curr != null && Number(m.curr) >= Number(m.prev);
+      if (!m.lastDate || (!billM3 && !hasMeter)) return empty('Son okuma tarihini ve gelen faturadaki m³ değerini gir.');
+      const start = new Date(m.lastDate + 'T12:00:00');
+      const elapsed = Math.round((now - start) / 86400000);
+      if (elapsed < 0 || elapsed > 60) return empty('Okuma tarihi son 60 gün içinde olmalı. Son faturandaki tarihi gir.');
+      const data = hkLoadDaily();
+      if (!data.days) return empty(data.failed ? 'Hava verisi alınamadı. İnternetini kontrol et.' : 'Hava verisi yükleniyor…');
 
-      const defaultK = PROVINCE_K_FACTOR[state.selectedBotasCityKey] ?? 1.0;
-      const kfPlaceholderEl = document.getElementById('meterKFactor');
-      if (kfPlaceholderEl) kfPlaceholderEl.placeholder = `Otomatik: ${String(defaultK).replace('.', ',')}`;
-      const kFactorRaw = Number(state.meter.kFactor);
-      const kFactor = (Number.isFinite(kFactorRaw) && kFactorRaw >= 0.7 && kFactorRaw <= 1.3) ? kFactorRaw : defaultK;
-      const usedSm3 = used * kFactor;
-      const usedKwh = Math.round(usedSm3 * 10.64);
+      const known = Object.keys(data.days).sort().slice(-7).map((d) => data.days[d]);
+      const fallback = known.reduce((x, y) => x + y, 0) / known.length;
+      // i: okuma tarihinden itibaren gün; ısınma ihtiyacı kombi derecesine göre artar/azalır
+      const heat = (i, w) => {
+        const d = new Date(start); d.setDate(d.getDate() + i);
+        const t = data.days[d.toLocaleDateString('sv-SE')] ?? fallback;
+        return Math.max(0, 18 - t) * (1 + 0.02 * (w - 50));
+      };
+      const sum = (from, to, w) => { let x = 0; for (let i = from; i < to; i++) x += heat(i, w); return x; };
 
-      const dailyAvg = used / elapsedDays;
-      const _uw = Number(state.meter.userWater) > 0 ? Number(state.meter.userWater) : null;
-      const _recEl = document.getElementById('meterRecWater');
-      try { const _r = computeRecommendations(state.weather?.current?.temp ?? 5); if (_recEl) _recEl.textContent = 'Önerilen: ' + (_r.kombiWater === 0 ? 'Kapalı' : _r.kombiWater + '°C') + (_uw ? ' · sen ' + _uw + '°C yakıyorsun' : ''); } catch (_) {}
-      const _uwEl = document.getElementById('meterUserWater'); if (_uwEl && document.activeElement !== _uwEl) _uwEl.value = state.meter.userWater ?? '';
-      const _laEl = document.getElementById('meterLastAmount'); if (_laEl && document.activeElement !== _laEl) _laEl.value = state.meter.lastAmount ?? '';
-      const _insF = state.insulation === 'good' ? 0.76 : state.insulation === 'poor' ? 1.30 : 1.0;
-      const _bF = state.boilerType === 'conventional' ? 1.18 : 1.0;
-      const _wF = _uw ? Math.min(1.25, Math.max(0.80, 1 + (_uw - 55) * 0.012)) : 1;
-      const _modelDay = (t) => Math.max(0.3, (24 + Math.max(0, 19 - t) * 9.8 * _insF * _bF * _wF) / daysInMonth);
-      const _fc = (state.weather?.daily || []).filter(d => Number.isFinite(d?.min) && Number.isFinite(d?.max)).map(d => (d.min + d.max) / 2);
-      const _fcAvg = _fc.length ? _fc.reduce((a,b)=>a+b,0)/_fc.length : 5;
-      const _scale = (used > 0 && elapsedDays >= 3) ? Math.min(2, Math.max(0.5, dailyAvg / _modelDay(_fcAvg))) : 1;
-      const _remain = state.meter.lastDate ? Math.max(0, daysInMonth - elapsedDays) : daysInMonth;
-      let _remainM3 = 0; for (let _i = 0; _i < _remain; _i++) _remainM3 += _modelDay(_fc[_i] ?? _fcAvg) * _scale;
-      const projM3 = Math.round((used > 0 && state.meter.lastDate) ? used + _remainM3 : _remainM3);
-      const projSm3 = projM3 * kFactor;
-      const projKwh = Math.round(projSm3 * 10.64);
-      const ratio = activeLimit > 0 ? (projSm3 / activeLimit) : 0;
-      const pct = Math.round(ratio * 100);
-      const over = projSm3 > activeLimit;
-      const unitKwhK1 = k1Price / 10.64;
-      const unitKwhK2 = k2Price / 10.64;
-      const projBill = Math.round(projKwh * (over ? unitKwhK2 : unitKwhK1));
+      // Senin tüketim alışkanlığın: sayaç varsa ondan, yoksa gelen faturadan
+      const fromMeter = hasMeter && elapsed >= 3;
+      if (!fromMeter && !billM3) return empty('Sayaçtan tahmin için en az 3 gün geçmeli. Faturadaki m³ değerini de gir.');
+      const n = fromMeter ? elapsed : 30;
+      const actual = fromMeter ? Number(m.curr) - Number(m.prev) : billM3;
+      const h = fromMeter ? sum(0, n, water) : sum(-30, 0, water);
+      const base = Math.min(0.6, actual / n);       // sıcak su + ocak (günlük)
+      const perDeg = h >= 30 ? Math.max(0, actual - base * n) / h : 0.4;
 
-      document.getElementById('meterUsedM3').textContent = `${fmtNum(used, 0)} m³`;
-      const uKwhEl = document.getElementById('meterUsedKwh');
-      if (uKwhEl) uKwhEl.textContent = `~${fmtNum(usedKwh, 0)} kWh`;
-      document.getElementById('meterDailyAvg').textContent = `${fmtNum(dailyAvg, 1)} m³`;
-      document.getElementById('meterProjM3').textContent = (curr > prev && state.meter.lastDate) ? `${fmtNum(projM3, 0)} m³` : 'Sayaç gir';
-      const pKwhEl = document.getElementById('meterProjKwh');
-      if (pKwhEl) pKwhEl.textContent = `~${fmtNum(projKwh, 0)} kWh`;
-      const mTariffEl = document.getElementById('meterTariffInfo');
-      if (mTariffEl) {
-        const mDec = state.tariffMode === 'wholesale' ? 3 : 2;
-        const mTag = state.tariffMode === 'wholesale' ? 'Toptan' : state.tariffMode === 'exvat' ? 'KDV Hariç' : 'KDV Dahil';
-        const locName = state.weather.locationName || info.name;
-        mTariffEl.textContent = `${locName} · ${info.company} — ${mTag}: ${fmtNum(k1Price, mDec)} TL/m³ · ${fmtNum(unitKwhK1, 3)} TL/kWh (K=${String(kFactor).replace('.', ',')}) · fiyatlar Aralık 2026'da kontrol edildi`;
-      }
-      document.getElementById('meterProjBill').textContent = `${fmtNum(projBill, 0)} TL`;
-      const mPriceEl = document.getElementById('meterProjPrice');
-      if (mPriceEl) {
-        const mUnit = over ? k2Price : k1Price;
-        const mDec = state.tariffMode === 'wholesale' ? 3 : 2;
-        const mTag = state.tariffMode === 'wholesale' ? 'Toptan' : state.tariffMode === 'exvat' ? 'KDV Hariç' : 'KDV Dahil';
-        mPriceEl.textContent = `${over ? 'K2' : 'K1'} · ${fmtNum(mUnit, mDec)} TL/m³ (${mTag})`;
-      }
-      document.getElementById('meterDaysText').textContent = `Geçen: ${elapsedDays} gün · Kalan: ${remainDays} gün (Limit: ${fmtNum(activeLimit, 0)} m³)`;
-      document.getElementById('meterPctText').textContent = `Limitin %${pct}'ı`;
+      const cycle = Math.max(30, elapsed);
+      const model = (from, to, w) => base * (to - from) + perDeg * sum(from, to, w);
+      const used = hasMeter ? Number(m.curr) - Number(m.prev) : model(0, elapsed, water);
+      const rest = model(elapsed, cycle, water);
+      const total = used + rest;
+      const price = (m3) => m3 * kf * (m3 * kf > limit ? k2 : k1);
+      const bill = price(total);
+      const pct = Math.round(total * kf / limit * 100);
+      const over = total * kf > limit;
 
-      const bar = document.getElementById('meterLimitBar');
-      const badge = document.getElementById('meterStatusBadge');
-      const pctEl = document.getElementById('meterPctText');
-      const billCard = document.getElementById('meterBillCard');
-      const advice = document.getElementById('meterAdviceText');
-
-      bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-      let limitNote = '';
-      if (usedSm3 > activeLimit) limitNote = 'Kademe 1 limitini aştın. Bu dönemin tüm tüketimi Kademe 2 fiyatından hesaplanır.';
-      else if (elapsedDays < 3) limitNote = 'Limit tahmini için son faturadan itibaren en az 3 gün geçmeli.';
-      else if (over) {
-        const hit = new Date(startDt); hit.setDate(hit.getDate() + Math.ceil(activeLimit / (dailyAvg * kFactor)));
-        const safe = Math.max(0, activeLimit / kFactor - used) / Math.max(1, remainDays);
-        limitNote = `Bu hızla yaklaşık ${hit.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} tarihinde Kademe 1 limitini aşarsın. Sınırda kalmak için günde en fazla ~${fmtNum(safe, 1)} m³ harca.`;
-      }
-      if (over) {
-        bar.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
-        badge.textContent = 'Limit Aşım Riski';
-        badge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300';
-        pctEl.className = 'font-bold text-rose-300 tabular-nums';
-        billCard.style.background = 'rgba(244,63,94,0.16)';
-        billCard.style.borderColor = 'rgba(251,113,133,0.45)';
-        const maxSafeDaily = remainDays > 0 ? Math.max(0, (activeLimit - used) / remainDays) : 0;
-        advice.textContent = limitNote;
-      } else if (ratio >= 0.85) {
-        bar.className = 'h-full rounded-full bg-amber-400 transition-all duration-300';
-        badge.textContent = 'Sınıra Yakın';
-        badge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300';
-        pctEl.className = 'font-bold text-amber-300 tabular-nums';
-        billCard.style.background = 'rgba(245,158,11,0.16)';
-        billCard.style.borderColor = 'rgba(251,191,36,0.4)';
-        advice.textContent = `Kademe 1 limitine yaklaşıyorsun. Kalan ${remainDays} günde toplam ${fmtNum(Math.max(0, activeLimit - used), 0)} m³ payın kaldı.`;
-      } else {
-        bar.className = 'h-full rounded-full bg-emerald-400 transition-all duration-300';
-        badge.textContent = 'Güvenli';
-        badge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
-        pctEl.className = 'font-bold text-emerald-300 tabular-nums';
-        billCard.style.background = 'rgba(16,185,129,0.16)';
-        billCard.style.borderColor = 'rgba(52,211,153,0.36)';
-        advice.textContent = `Harika! Bu hızla Kademe 1 limitinin altında kalıyorsun. Kalan ${remainDays} günde ${fmtNum(Math.max(0, activeLimit - used), 0)} m³ güvenli payın var.`;
-      }
-      if (limitNote) advice.textContent = limitNote;
+      $('meterUsedM3').textContent = `${fmtNum(used, 0)} m³`;
+      $('meterUsedKwh').textContent = hasMeter ? 'sayaçtan' : 'tahmini';
+      $('meterDailyAvg').textContent = `${fmtNum(cycle > elapsed ? rest / (cycle - elapsed) : total / cycle, 1)} m³`;
+      $('meterProjM3').textContent = `${fmtNum(total, 0)} m³`;
+      $('meterProjKwh').textContent = `~${fmtNum(total * kf * 10.64, 0)} kWh`;
+      $('meterProjBill').textContent = `${fmtNum(bill, 0)} TL`;
+      $('meterProjPrice').textContent = `${over ? 'Limit üstü' : 'Limit içi'} · ${fmtNum(over ? k2 : k1, 2)} TL/m³`;
+      $('meterStatusBadge').textContent = over ? 'Limit aşılıyor' : pct > 85 ? 'Limite yakın' : 'Güvenli';
+      $('meterDaysText').textContent = `Geçen: ${elapsed} gün · Kalan: ${cycle - elapsed} gün`;
+      $('meterPctText').textContent = `${fmtNum(limit, 0)} m³ limitin %${pct}'i`;
+      $('meterLimitBar').style.width = Math.min(100, pct) + '%';
+      const save = bill - price(used + model(elapsed, cycle, water - 5));
+      $('meterAdviceText').textContent = cycle === elapsed ? 'Okuma günü gelmiş. Yeni faturan gelince bilgileri güncelle.'
+        : save >= 1 ? `Kalan günlerde kombiyi 5°C kısarsan yaklaşık ${fmtNum(save, 0)} TL az ödersin.` : 'Havalar ılık, kombi derecesinin etkisi az.';
     }
 
     // --- CITY DIRECTORY (81 İL) ---
@@ -6415,7 +6370,14 @@
       renderEnergyContext(rec);
       const _gm = window._comfortMode || 'home';
       const _gasRoom = rec.kombiRoom === null ? null : Math.max(_gm === 'away' ? 16 : 17, rec.kombiRoom + (_gm === 'away' ? -4 : _gm === 'sleep' ? -3 : 0));
-      const botas = computeBotas(temp, _gasRoom, rec.kombiWater === 0 ? 0 : rec.kombiWater + (_gm === 'away' ? -8 : _gm === 'sleep' ? -5 : 0));
+      // Aylık tahmin: anlık sıcaklık yerine önümüzdeki günlerin ortalaması
+      const _days = (state.weather.daily || []).map((d) => (d.max + d.min) / 2).filter(Number.isFinite);
+      const _avg = _days.length ? _days.reduce((a, b) => a + b, 0) / _days.length : temp;
+      const _room = _avg <= -2 ? 22 : _avg <= 7 ? 21 : _avg <= 14 ? 20.5 : _avg <= 19 ? 20 : null;
+      const _mRoom = _room === null ? null : Math.max(_gm === 'away' ? 16 : 17, _room + (_gm === 'away' ? -4 : _gm === 'sleep' ? -3 : 0));
+      const _ins = state.insulation === 'good' ? -3 : state.insulation === 'poor' ? 5 : 0;
+      const _w = _room === null ? 0 : (state.boilerType === 'conventional' ? Math.min(68, Math.max(50, Math.round(58 - 0.8 * _avg) + _ins)) : Math.min(70, Math.max(35, Math.round(55 - _avg) + _ins))) + (_gm === 'away' ? -8 : _gm === 'sleep' ? -5 : 0);
+      const botas = computeBotas(_avg, _mRoom, _w);
 
       // Hero
       const _hcEl = document.getElementById('heroCityName');
@@ -6855,6 +6817,7 @@
     async function checkDailyNotifications() {
       if (dailyNotificationBusy || document.hidden || !state.notif.enabled ||
           !('Notification' in window) || Notification.permission !== 'granted') return;
+      if (localStorage.getItem('hk_push_ok') === '1') return; // bildirimi sunucu gönderiyor
       const now = new Date();
       const date = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'),
         String(now.getDate()).padStart(2,'0')].join('-');
@@ -6930,10 +6893,10 @@
         }
       } finally { dailyNotificationBusy = false; }
     }
-    
-    
-    
-    
+    setInterval(checkDailyNotifications, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDailyNotifications(); });
+    window.addEventListener('focus', checkDailyNotifications);
+    setTimeout(checkDailyNotifications, 1000);
     // --- INIT & EVENTS ---
     const qSel = document.getElementById('botasCityQuickSelect');
     ALL_81_LIST.forEach((c) => {
@@ -7333,34 +7296,11 @@
     document.getElementById('botasCustomLimit').addEventListener('input', (e) => { const v = Number(e.target.value); state.customLimit = v > 0 ? v : null; renderAll(); });
     document.getElementById('botasCustomPrice').addEventListener('input', (e) => { const v = Number(e.target.value); if (v >= 5 && v <= 60) { state.customRetailPrice = v; state.tariffMode = 'retail'; renderAll(); } });
 
+    ['meterBillM3', 'meterKombi'].forEach((id) => document.getElementById(id).addEventListener('input', (e) => { state.meter[id === 'meterKombi' ? 'kombi' : 'billM3'] = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); }));
     document.getElementById('meterLastDate').addEventListener('change', (e) => { state.meter.lastDate = e.target.value; saveMeter(); renderCalc(); });
     document.getElementById('meterPrevVal').addEventListener('input', (e) => { state.meter.prev = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
     document.getElementById('meterCurrVal').addEventListener('input', (e) => { state.meter.curr = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
     document.getElementById('meterKFactor')?.addEventListener('input', (e) => { state.meter.kFactor = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
-    document.getElementById('meterUserWater')?.addEventListener('input', (e) => { state.meter.userWater = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); if (typeof renderAll === 'function') renderAll(); });
-    document.getElementById('meterLastAmount')?.addEventListener('input', (e) => { state.meter.lastAmount = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
-    document.getElementById('billPhotoBtn')?.addEventListener('click', () => document.getElementById('billPhotoInput')?.click());
-    document.getElementById('billPhotoInput')?.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0]; const fb = document.getElementById('billPhotoFeedback');
-      if (!file || !fb) return;
-      fb.classList.remove('hidden'); fb.textContent = 'Fotoğraf okunuyor, biraz sürebilir…';
-      try {
-        if (!window.Tesseract) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-        const { data } = await window.Tesseract.recognize(file, 'tur');
-        const text = (data?.text || '').replace(/\s+/g, ' ');
-        const num = (s) => s ? parseFloat(s.replace(/\./g, '').replace(',', '.')) : NaN;
-        let found = [];
-        const amt = text.match(/(?:tutar|ödenecek|toplam)[^0-9]{0,25}([0-9]{1,3}(?:\.[0-9]{3})*(?:,[0-9]{2})?)/i) || text.match(/([0-9]{1,3}(?:\.[0-9]{3})+,[0-9]{2})\s*(?:TL|₺)/i);
-        if (amt && num(amt[1]) > 50) { state.meter.lastAmount = num(amt[1]); found.push('tutar ' + amt[1] + ' TL'); }
-        const idx = text.match(/(?:son endeks|endeks|sayaç)[^0-9]{0,20}([0-9]{3,6})/i);
-        if (idx) { state.meter.prev = Number(idx[1]); found.push('sayaç ' + idx[1]); }
-        const dt = text.match(/([0-3][0-9])[.\/]([01][0-9])[.\/](20[0-9]{2})/);
-        if (dt) { state.meter.lastDate = dt[3] + '-' + dt[2] + '-' + dt[1]; found.push('tarih ' + dt[0]); }
-        saveMeter(); renderCalc();
-        fb.textContent = found.length ? ('Okundu: ' + found.join(' · ') + '. Doğru mu diye kontrol et.') : 'Fotoğraftan net okuyamadım, rakamları elle girmen gerekecek.';
-      } catch (_) { fb.textContent = 'Fotoğraf okunamadı (internet gerekli). Rakamları elle gir.'; }
-      e.target.value = '';
-    });
     document.getElementById('kFactorHelpBtn')?.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -7397,7 +7337,7 @@
       localNotifStatus(state.notif.enabled
         ? 'Uygulama açıkken seçilen saatlerde kontrol edilir. Kapalıyken sunucu zamanlaması gerekir.'
         : 'Bildirim izni verilmedi.');
-      
+      if (state.notif.enabled) checkDailyNotifications();
     });
     document.getElementById('notifMorningInput').addEventListener('change', (e) => { state.notif.morning = e.target.value; saveNotif(); });
     document.getElementById('notifEveningInput').addEventListener('change', (e) => { state.notif.evening = e.target.value; saveNotif(); });
@@ -7477,6 +7417,7 @@
           alertPrecip: state.notif.alertPrecip !== false,
           alertFreeze: state.notif.alertFreeze !== false,
           alertWind: state.notif.alertWind !== false,
+          alertWarm: state.notif.alertWarm !== false,
         };
         reg.active?.postMessage({ type: 'SAVE_PUSH_PREFS', prefs });
       } catch (_) {}
@@ -7531,21 +7472,24 @@
               precip: state.notif.alertPrecip !== false,
               freeze: state.notif.alertFreeze !== false,
               wind: state.notif.alertWind !== false,
+              warm_kombi: state.notif.alertWarm !== false,
             },
             tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul',
             city: state.weather.locationName || info.name,
-            lat: info.lat,
-            lon: info.lon,
+            lat: state.activeLat ?? info.lat,
+            lon: state.activeLon ?? info.lon,
             boilerType: state.boilerType,
             insulation: state.insulation,
           }),
         });
         if (!res.ok) throw new Error('Sunucu yanıtı: ' + res.status);
+        localStorage.setItem('hk_push_ok', state.notif.enabled ? '1' : '0');
         if (showFeedback) {
           setPushStatus('Bildirimler aktif. Günlük özet ve anlık hava uyarıları kaydedildi.');
         }
         return true;
       } catch (err) {
+        localStorage.removeItem('hk_push_ok');
         if (showFeedback) {
           const reason = err?.message ? ` (${err.message})` : '';
           setPushStatus(`Sunucuya ulaşılamadı${reason}. Cloudflare Worker tarafında CORS izninin açık olduğundan emin olun.`, true);
@@ -8225,7 +8169,7 @@
     // Tahmin Yöntemi (Sayaçtan / Havadan) & Tek Tıkla Geçmişe Ekleme
     const EST_MODE_KEY = 'hk_est_mode_v1';
     window._hkEstMode = (() => {
-      try { return localStorage.getItem(EST_MODE_KEY) === 'weather' ? 'weather' : 'meter'; } catch (_) { return 'meter'; }
+      try { return 'meter'; } catch (_) { return 'meter'; }
     })();
 
     function readWeatherBotasEstimate() {
