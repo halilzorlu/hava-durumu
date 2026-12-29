@@ -110,12 +110,12 @@ function detectImportantAlert(d, prefs) {
   const curGust = Number(cur.wind_gusts_10m ?? 0);
 
   // 1) Fırtına / şimşek (kritik öncelik)
-  if ([95, 96, 99].includes(curCode)) {
+  if (prefs.alertPrecip !== false && [95, 96, 99].includes(curCode)) {
     return { tag: 'hk-alert-storm', critical: true, text: 'Fırtına ve şimşek riski var, dikkatli olun.' };
   }
 
   // 2) Kar yağışı (kritik öncelik)
-  if ([71, 73, 75, 77, 85, 86].includes(curCode)) {
+  if (prefs.alertPrecip !== false && [71, 73, 75, 77, 85, 86].includes(curCode)) {
     return { tag: 'hk-alert-snow', critical: true, text: 'Kar yağışı etkili, buzlanmaya dikkat.' };
   }
 
@@ -154,7 +154,7 @@ function detectImportantAlert(d, prefs) {
     if (Number.isFinite(curTemp) && curTemp <= 0) {
       return { tag: 'hk-alert-freeze', critical: true, text: `Sıcaklık ${Math.round(curTemp)}°C — don ve buzlanma riski.` };
     }
-    if (coolingDrop >= 5) {
+    if (coolingDrop >= 5 && Number.isFinite(tomMin) && tomMin <= 2) {
       return { tag: 'hk-alert-freeze', critical: false, text: `Yarın en düşük ${Math.round(tomMin)}°C (${Math.round(coolingDrop)}°C daha soğuk).` };
     }
   }
@@ -165,7 +165,7 @@ function detectImportantAlert(d, prefs) {
   }
 
   // 7) Kombi ısınma hatırlatması (19°C üzeri, uygulama ile aynı eşik)
-  if (Number.isFinite(curTemp) && curTemp > 19) {
+  if (prefs.alertWarm !== false && Number.isFinite(curTemp) && curTemp > 19) {
     return { tag: 'hk-alert-warm', critical: false, text: `Hava ısındı (${Math.round(curTemp)}°C), kombiyi kapatabilirsin.` };
   }
 
