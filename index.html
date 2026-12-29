@@ -5311,6 +5311,32 @@
       return entry;
     }
 
+    let hkOwnShown = false;
+    function hkOwnMonthly(m3, bill, kf) {
+      const $ = (id) => document.getElementById(id);
+      const tag = (id, own) => {
+        const label = $(id)?.previousElementSibling;
+        if (!label) return;
+        label.dataset.base = label.dataset.base || label.textContent.trim();
+        label.textContent = label.dataset.base + (own ? ' (sayacından)' : ' (genel)');
+      };
+      tag('botasEstBill', m3 != null); tag('heroEstBill', m3 != null);
+      if (m3 == null) {
+        // Sayaç bilgisi silindiyse genel tahmine dön
+        if (hkOwnShown) { hkOwnShown = false; setTimeout(renderAll, 0); }
+        return;
+      }
+      hkOwnShown = true;
+      const set = (id, v) => { if ($(id)) $(id).textContent = v; };
+      set('botasEstBill', `${fmtNum(bill, 0)} TL`);
+      set('heroEstBill', `${fmtNum(bill, 0)} TL`);
+      set('botasEstUsage', `~${fmtNum(m3 / 30, 1)} m³/gün · ~${fmtNum(m3, 0)} m³/ay`);
+      set('botasEstKwh', `~${fmtNum(m3 * kf * 10.64, 0)} kWh/ay`);
+      set('kombiDailyGas', `~${fmtNum(m3 / 30, 1)} m³`);
+      set('kombiMonthlyGas', `~${fmtNum(m3, 0)} m³`);
+      set('kombiMonthlyGasSub', 'sayacından, 30 gün');
+    }
+
     function renderCalc() {
       const $ = (id) => document.getElementById(id);
       if (!$('meterLastDate') || !$('meterBoiler')) return;
@@ -5335,6 +5361,7 @@
       $('meterTariffInfo').textContent = `${info.name} · ${info.company} · ${fmtNum(k1, 2)} TL/m³ · ${now.getFullYear() > 2026 ? 'Fiyatlar eski olabilir, faturandan kontrol et.' : 'Fiyatlar elle girildi, kendiliğinden güncellenmez.'}`;
 
       const empty = (msg) => {
+        hkOwnMonthly(null);
         ['meterUsedM3','meterUsedKwh','meterDailyAvg','meterProjM3','meterProjKwh','meterProjBill','meterProjPrice'].forEach((id) => { if ($(id)) $(id).textContent = '—'; });
         $('meterStatusBadge').textContent = 'Bilgi bekleniyor';
         $('meterDaysText').textContent = `İl limiti: ${fmtNum(limit, 0)} m³`;
@@ -5378,6 +5405,7 @@
       }
       const price = (m3) => m3 * kf * (m3 * kf > limit ? k2 : k1);
       const bill = price(total);
+      hkOwnMonthly(total * 30 / cycle, price(total * 30 / cycle), kf);
       const pct = Math.round(total * kf / limit * 100);
       const over = total * kf > limit;
 
@@ -5392,11 +5420,12 @@
       $('meterDaysText').textContent = `Geçen: ${elapsed} gün · Kalan: ${cycle - elapsed} gün`;
       $('meterPctText').textContent = `Toplam ${fmtNum(total, 0)} m³ · ${fmtNum(limit, 0)} m³ il limitinin %${pct}'i`;
       $('meterLimitBar').style.width = Math.min(100, pct) + '%';
-      // Önerilen derece ile kullanıcının derecesi arasındaki fark
-      const today = data.days?.[now.toLocaleDateString('sv-SE')] ?? state.weather.current?.temp;
-      const temp = Number.isFinite(today) ? today : 8;
-      const ins = state.insulation === 'good' ? -3 : state.insulation === 'poor' ? 5 : 0;
-      const rec = state.boilerType === 'conventional' ? Math.min(68, Math.max(50, Math.round(58 - 0.8 * temp) + ins)) : Math.min(70, Math.max(35, Math.round(55 - temp) + ins));
+      // Önerilen derece: Öneriler sayfasıyla aynı değer
+      const rec = parseInt($('kombiWaterTemp')?.textContent, 10);
+      if (!Number.isFinite(rec)) {
+        $('hkRec').textContent = 'Kapalı';
+        if (box) box.textContent = 'Hava ılık, şu an ısıtma için kombi önerilmiyor.';
+      } else {
       const diff = water - rec;
       const level = diff > 3 ? 'high' : diff < -3 ? 'low' : 'ok';
       // Yalnız yoğuşmalıda ve yüksek yakılıyorsa: her 10°C için ısınmada yaklaşık %5
@@ -5407,6 +5436,7 @@
         box.textContent = level === 'ok' ? 'Uygun: Önerilene yakın yakıyorsun.'
           : level === 'low' ? `Önerilenden ${-diff}°C düşük. Evin yeterince ısınıyorsa böyle kalabilir. Üşüyorsan dereceyi 2-3°C artır.`
           : `Önerilenden ${diff}°C yüksek. Düşürürsen bir miktar tasarruf edebilirsin.` + (money >= 10 ? ` Kalan günlerde yaklaşık ${fmtNum(money, 0)} TL.` : '');
+      }
       }
       $('meterAdviceText').textContent = cycle === elapsed ? 'Okuma günü gelmiş. Yeni faturan gelince ilk endeksi güncelle.'
         : `Günde ortalama ${fmtNum(rate, 1)} m³ yakıyorsun.`
