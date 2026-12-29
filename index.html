@@ -3830,6 +3830,7 @@
   #hkTariff{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(148,163,184,.2);border:1px solid var(--glass-border);font-size:13px}
   #hkTariff button{border:0;border-radius:10px;padding:10px 4px;font-weight:700;background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
   #hkTariff button.text-white{background:#0284c7;color:#fff;box-shadow:0 2px 8px rgba(2,132,199,.45)}
+  .hk-est-badge{font-size:10px;font-weight:800;padding:2px 7px;border-radius:7px;background:#f59e0b;color:#111}
   #hkKombiBox{padding:12px;border-radius:14px;font-weight:600;border-left:5px solid transparent}
   #hkKombiBox:empty{display:none}
   #hkKombiBox[data-level=ok]{background:rgba(16,185,129,.18);border-color:#10b981}
@@ -8078,7 +8079,7 @@
         if (window._billChartInstance) window._billChartInstance.destroy();
         window._billChartInstance = new Chart(ctx, {
           type: 'bar',
-          data: { labels: list.map(x => x.label), datasets },
+          data: { labels: list.map(x => x.kind === 'actual' ? x.label : [x.label, '(tahmin)']), datasets },
           plugins: [valueLabelsPlugin],
           options: {
             responsive: true,
@@ -8120,9 +8121,9 @@
         const isActual = item.kind === 'actual';
         const kindBadge = isActual
           ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300">Gerçek</span>'
-          : '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300">Tahmin</span>';
+          : '<span class="hk-est-badge">TAHMİN</span>';
         const unitStr = item.m3 > 0 ? `${(item.bill / item.m3).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺/m³` : '';
-        return `<div class="rounded-2xl px-3 py-2 flex items-center justify-between gap-2" style="background:var(--glass-bg-soft);border:1px solid var(--glass-border);">
+        return `<div class="rounded-2xl px-3 py-2 flex items-center justify-between gap-2" style="background:${isActual ? 'var(--glass-bg-soft)' : 'rgba(245,158,11,.12)'};border:${isActual ? '1px solid var(--glass-border)' : '2px dashed #f59e0b'};">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[11px] font-bold text-main">${item.label}</span>
@@ -8133,7 +8134,7 @@
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <div class="text-right tabular-nums leading-tight">
-              <p class="text-[11px] font-extrabold text-emerald-300">${Math.round(item.bill).toLocaleString('tr-TR')} TL</p>
+              <p class="text-[11px] font-extrabold text-emerald-300">${isActual ? '' : '≈ '}${Math.round(item.bill).toLocaleString('tr-TR')} TL</p>
               <p class="text-[9.5px] font-semibold text-amber-300">${Number(item.m3).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} m³</p>
             </div>
             <div class="flex items-center gap-1">
@@ -8235,6 +8236,10 @@
       const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       const label = `${months[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`;
       const dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+      if (getBillHistory().some(x => x.ym === ym && x.kind === 'actual')) {
+        if (fb) { fb.textContent = `${label} için gerçek fatura kayıtlı, tahmin üzerine yazılmadı.`; fb.className = 'text-[11px] font-semibold text-main text-center'; }
+        return;
+      }
       const list = getBillHistory().filter(x => x.ym !== ym);
       saveBillHistory([{ ym, label, dateStr, m3, bill, kind: 'estimate', estMode: mode }, ...list]);
       renderBillHistory();
