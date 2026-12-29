@@ -2969,6 +2969,11 @@
   @keyframes hkGrow{from{transform:scaleX(0)}}
   @media (prefers-reduced-motion:reduce){.hk-drop,#gaugeUvSunCore,#gaugeDewFill.hk-in,#gaugeFeelsDot.hk-in,#gaugeVisBar.hk-in{animation:none}}
 </style>
+<style>
+  #gaugeMoonHalo{transform-box:fill-box;transform-origin:center;animation:hkHalo 5s ease-in-out infinite}
+  @keyframes hkHalo{50%{opacity:.55;transform:scale(.94)}}
+  @media (prefers-reduced-motion:reduce){#gaugeMoonHalo{animation:none}}
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -3472,13 +3477,13 @@
               <svg id="gaugeMoonSvg" viewBox="0 0 96 96" class="w-[82px] h-[82px] shrink-0" aria-hidden="true">
                 <defs>
                   <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="62%" stop-color="#fef3c7" stop-opacity="0.35" />
-                    <stop offset="100%" stop-color="#fef3c7" stop-opacity="0" />
+                    <stop offset="55%" stop-color="#fde68a" stop-opacity="0.6" />
+                    <stop offset="100%" stop-color="#fde68a" stop-opacity="0" />
                   </radialGradient>
                 </defs>
-                <circle cx="48" cy="48" r="45" fill="url(#moonGlow)" />
-                <circle cx="48" cy="48" r="32" fill="rgba(100,116,139,0.35)" stroke="rgba(148,163,184,0.45)" stroke-width="1.5" />
-                <path id="gaugeMoonLitPath" d="" fill="#fef3c7" />
+                <circle id="gaugeMoonHalo" cx="48" cy="48" r="48" fill="url(#moonGlow)" />
+                <circle cx="48" cy="48" r="32" fill="#475569" />
+                <path id="gaugeMoonLitPath" d="" fill="#fffbeb" />
               </svg>
             </div>
           </div>
