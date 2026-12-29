@@ -2951,6 +2951,24 @@
     #viewHava *:not(.f7-card):not(.f7-card *) { font-weight: 500 !important; }
     #viewHava :is(h1,h2,h3,h4,.font-extrabold,.font-black):not(.f7-card *) { font-weight: 600 !important; }
   </style>
+<style>
+  #gaugeHumWave{animation:hkWave 4s linear infinite}
+  @keyframes hkWave{from{transform:translateX(0)}to{transform:translateX(84px)}}
+  @media (prefers-reduced-motion:reduce){#gaugeHumWave{animation:none}}
+</style>
+<style>
+  .hk-drop{animation:hkDrop 2.4s ease-in infinite}
+  @keyframes hkDrop{0%{transform:translateY(-6px);opacity:0}25%{opacity:.9}70%{opacity:.9}100%{transform:translateY(7px);opacity:0}}
+  #gaugeUvSunCore{transform-box:fill-box;transform-origin:center;animation:hkGlow 3s ease-in-out infinite}
+  @keyframes hkGlow{50%{transform:scale(1.25);opacity:.65}}
+  #gaugeDewFill.hk-in{transform-box:fill-box;transform-origin:bottom;animation:hkFill 1.4s ease-out}
+  @keyframes hkFill{from{transform:scaleY(.05)}}
+  #gaugeFeelsDot.hk-in{transform-origin:70px 70px;animation:hkSlide 1.4s ease-out}
+  @keyframes hkSlide{from{transform:rotate(var(--hk-from,0deg))}}
+  #gaugeVisBar.hk-in{transform-origin:left;animation:hkGrow 1.4s ease-out}
+  @keyframes hkGrow{from{transform:scaleX(0)}}
+  @media (prefers-reduced-motion:reduce){.hk-drop,#gaugeUvSunCore,#gaugeDewFill.hk-in,#gaugeFeelsDot.hk-in,#gaugeVisBar.hk-in{animation:none}}
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -3286,7 +3304,7 @@
                   </defs>
                   <circle cx="46" cy="46" r="37" fill="rgba(148,163,184,0.16)" stroke="rgba(148,163,184,0.38)" stroke-width="1.8" />
                   <g clip-path="url(#humSphereClip)">
-                    <path id="gaugeHumWave" d="M 4 46 Q 25 38, 46 46 T 88 46 L 88 92 L 4 92 Z" fill="#38bdf8" opacity="0.88" />
+                    <path id="gaugeHumWave" d="M -80 46 q 21 -6 42 0 t 42 0 t 42 0 t 42 0 t 42 0 t 42 0 L 172 92 L -80 92 Z" fill="#38bdf8" opacity="0.88" />
                   </g>
                 </svg>
               </div>
@@ -3368,7 +3386,7 @@
                 <svg viewBox="0 0 92 92" class="w-[78px] h-[78px]" aria-hidden="true">
                   <circle cx="46" cy="46" r="36" fill="none" stroke="rgba(148,163,184,0.24)" stroke-width="6" />
                   <circle id="gaugePrecipArc" cx="46" cy="46" r="36" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="203.6" transform="rotate(-90 46 46)" />
-                  <path d="M46 28 C46 28 33 43 33 52 a13 13 0 0 0 26 0 C59 43 46 28 46 28 Z" fill="#38bdf8" opacity="0.88" />
+                  <path id="gaugePrecipDrop" d="M46 28 C46 28 33 43 33 52 a13 13 0 0 0 26 0 C59 43 46 28 46 28 Z" fill="#38bdf8" opacity="0.88" />
                 </svg>
               </div>
             </div>
@@ -5832,7 +5850,7 @@
       const hWave = document.getElementById('gaugeHumWave');
       if (hWave) {
         const y = 83 - (hum / 100) * 74;
-        hWave.setAttribute('d', `M 4 ${y.toFixed(1)} Q 25 ${(y - 6).toFixed(1)}, 46 ${y.toFixed(1)} T 88 ${y.toFixed(1)} L 88 92 L 4 92 Z`);
+        hWave.setAttribute('d', `M -80 ${y.toFixed(1)} q 21 -6 42 0 t 42 0 t 42 0 t 42 0 t 42 0 t 42 0 L 172 92 L -80 92 Z`);
       }
       const humLbl = document.getElementById('detHumLabel');
       const humBul = document.getElementById('gaugeHumBullet');
@@ -5878,6 +5896,7 @@
       // 8. Precipitation ring
       const precipProb = Math.max(0, Math.min(100, Math.round(src.precipChance ?? src.precip ?? day?.precip ?? cur.precipChance ?? 0)));
       const pArc = document.getElementById('gaugePrecipArc');
+      document.getElementById('gaugePrecipDrop')?.classList.toggle('hk-drop', precipProb > 0);
       if (pArc) pArc.setAttribute('stroke-dashoffset', (226.2 * (1 - precipProb / 100)).toFixed(1));
 
       // 9. Feels-like semicircular arc dot (-10..40 C)
@@ -5888,6 +5907,7 @@
       const fLbl = document.getElementById('gaugeFeelsLabel');
       const fBul = document.getElementById('gaugeFeelsBullet');
       if (fDot) {
+        fDot.style.setProperty('--hk-from', `${-(fRatio * 180).toFixed(1)}deg`);
         fDot.setAttribute('cx', (70 + 54 * Math.cos(fAngle)).toFixed(1));
         fDot.setAttribute('cy', (70 - 54 * Math.sin(fAngle)).toFixed(1));
       }
@@ -5944,7 +5964,7 @@
           const sweepInner = phase < 0.25 ? 0 : 1;
           mPath.setAttribute('d', `M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z`);
         } else {
-          const sweepInner = phase < 0.75 ? 1 : 0;
+          const sweepInner = phase < 0.75 ? 0 : 1;
           mPath.setAttribute('d', `M ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z`);
         }
       }
@@ -6135,7 +6155,7 @@
       const humVal = Number(src.humidity ?? day?.humidity ?? cur.humidity ?? 70);
       const dew = Math.round(src.dewPoint ?? day?.dewPoint ?? cur.dewPoint ?? (temp - ((100 - humVal) / 5)));
       document.getElementById('detDewPoint').textContent = `${dew}°C`;
-      document.getElementById('detDewLabel').textContent = dew <= 0 ? 'Kırağı / Don riski' : dew <= 10 ? 'Serin & kuru' : dew <= 16 ? 'Konforlu' : 'Bunaltıcı nem';
+      document.getElementById('detDewLabel').textContent = dew <= 0 ? 'Kırağı / Don riski' : dew <= 10 ? 'Serin' : dew <= 16 ? 'Konforlu' : 'Bunaltıcı nem';
 
       const windVal = Number(src.windKmh ?? src.wind ?? day?.wind ?? cur.windKmh ?? 0);
       const gust = Math.round(src.windGust ?? day?.windGust ?? cur.windGust ?? (windVal * 1.4));
@@ -9047,6 +9067,17 @@ document.addEventListener('contextmenu', function (e) {
   limits.append(tariff, prov, $('hkExtra'));
   renderCalc();
   past.appendChild(hist);
+})();
+</script>
+<script>
+/* Kart ekrana gelince bir kez oynayan hareketler */
+(() => {
+  const io = new IntersectionObserver((list) => list.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.querySelectorAll('#gaugeDewFill,#gaugeFeelsDot,#gaugeVisBar').forEach((x) => x.classList.add('hk-in'));
+    io.unobserve(e.target);
+  }), { threshold: 0.4 });
+  ['gaugeDewFill', 'gaugeFeelsDot', 'gaugeVisBar'].forEach((id) => { const c = document.getElementById(id)?.closest('.glass-card'); if (c) io.observe(c); });
 })();
 </script>
 </body>
