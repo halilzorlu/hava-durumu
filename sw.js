@@ -1,9 +1,15 @@
-const APP_CACHE = 'hk-app-v2';
+const APP_CACHE = 'hk-app-v3';
+const CDN_CACHE = 'hk-cdn-v1';
 const PREFS_CACHE = 'hk-sw-prefs-v1';
 const PREFS_URL = '/__hk_push_prefs__';
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(APP_CACHE);
+    // Çevrimdışı açılış için uygulama kabuğunu önceden sakla
+    await cache.addAll(['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png']).catch(() => {});
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -11,19 +17,38 @@ self.addEventListener('activate', (event) => {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter((k) => k !== APP_CACHE && k !== PREFS_CACHE)
+        .filter((k) => k !== APP_CACHE && k !== CDN_CACHE && k !== PREFS_CACHE)
         .map((k) => caches.delete(k))
     );
     await self.clients.claim();
   })());
 });
 
-// İnternet varsa güncelini al, yoksa kayıtlı kopyayı göster
+// İnternet varsa güncelini al, yoksa kayıtlı kopyayı göster.
+// CDN dosyaları (Tailwind, Chart, Lucide, fontlar) ayrıca saklanır ki çevrimdışı tasarım bozulmasın.
+const CDN_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const isAsset = url.origin === self.location.origin;
-  if (req.method !== 'GET' || !isAsset) return;
+  const isCdn = CDN_HOSTS.includes(url.hostname);
+
+  if (isCdn) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CDN_CACHE);
+      const hit = await cache.match(req);
+      const network = fetch(req).then((res) => {
+        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      }).catch(() => null);
+      return hit || (await network) || Response.error();
+    })());
+    return;
+  }
+
+  if (!isAsset) return;
   event.respondWith((async () => {
     const cache = await caches.open(APP_CACHE);
     try {
@@ -31,8 +56,12 @@ self.addEventListener('fetch', (event) => {
       if (res.ok && res.type === 'basic') await cache.put(req, res.clone()).catch(() => {});
       return res;
     } catch (err) {
-      const hit = await cache.match(req);
+      const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
+      if (req.mode === 'navigate') {
+        const shell = await cache.match('./index.html') || await cache.match('./');
+        if (shell) return shell;
+      }
       throw err;
     }
   })());
@@ -59,7 +88,7 @@ async function getSavedPrefs() {
     const res = await cache.match(PREFS_URL);
     if (res) return await res.json();
   } catch (_) {}
-  return { city: 'Ankara', lat: 39.9334, lon: 32.8597, boilerType: 'condensing', insulation: 'medium' };
+  return null; // kayıtlı ayar yoksa yanlış şehir gösterme
 }
 
 function estimateKombiWater(temp, boilerType = 'condensing', insulation = 'medium', windOff = 0) {
@@ -119,7 +148,20 @@ function detectImportantAlert(d, prefs) {
     return { tag: 'hk-alert-snow', critical: true, text: 'Kar yağışı etkili, buzlanmaya dikkat.' };
   }
 
-  // 3) Yaklaşan veya süren yağış (tahmini bitiş saati dahil)
+  // 3) Don (Worker ile aynı sıra) / ani soğuma (past_days=1 nedeniyle index 1=bugün, 2=yarın)
+  if (prefs.alertFreeze !== false) {
+    const todayMin = Number(daily.temperature_2m_min?.[1] ?? daily.temperature_2m_min?.[0]);
+    const tomMin = Number(daily.temperature_2m_min?.[2] ?? daily.temperature_2m_min?.[1]);
+    const coolingDrop = Number.isFinite(todayMin) && Number.isFinite(tomMin) ? (todayMin - tomMin) : 0;
+    if (Number.isFinite(curTemp) && curTemp <= 0) {
+      return { tag: 'hk-alert-freeze', critical: true, text: `Sıcaklık ${Math.round(curTemp)}°C — don ve buzlanma riski.` };
+    }
+    if (coolingDrop >= 5 && Number.isFinite(tomMin) && tomMin <= 2) {
+      return { tag: 'hk-alert-freeze', critical: false, text: `Yarın en düşük ${Math.round(tomMin)}°C (${Math.round(coolingDrop)}°C daha soğuk).` };
+    }
+  }
+
+  // 4) Yaklaşan veya süren yağış (tahmini bitiş saati dahil)
   if (prefs.alertPrecip !== false && Array.isArray(hourly.time) && hourly.time.length) {
     const curHour = String(cur.time || '').slice(0, 13);
     const startIdx = Math.max(0, hourly.time.findIndex((t) => String(t).slice(0, 13) === curHour));
@@ -141,22 +183,9 @@ function detectImportantAlert(d, prefs) {
     }
   }
 
-  // 4) Kuvvetli rüzgâr
+  // 5) Kuvvetli rüzgâr
   if (prefs.alertWind !== false && (curWind >= 35 || curGust >= 50)) {
     return { tag: 'hk-alert-wind', critical: false, text: `Kuvvetli rüzgâr (${Math.round(curWind)} km/sa, hamle ${Math.round(curGust)} km/sa).` };
-  }
-
-  // 5) Don / ani soğuma (past_days=1 nedeniyle index 1=bugün, 2=yarın)
-  if (prefs.alertFreeze !== false) {
-    const todayMin = Number(daily.temperature_2m_min?.[1] ?? daily.temperature_2m_min?.[0]);
-    const tomMin = Number(daily.temperature_2m_min?.[2] ?? daily.temperature_2m_min?.[1]);
-    const coolingDrop = Number.isFinite(todayMin) && Number.isFinite(tomMin) ? (todayMin - tomMin) : 0;
-    if (Number.isFinite(curTemp) && curTemp <= 0) {
-      return { tag: 'hk-alert-freeze', critical: true, text: `Sıcaklık ${Math.round(curTemp)}°C — don ve buzlanma riski.` };
-    }
-    if (coolingDrop >= 5 && Number.isFinite(tomMin) && tomMin <= 2) {
-      return { tag: 'hk-alert-freeze', critical: false, text: `Yarın en düşük ${Math.round(tomMin)}°C (${Math.round(coolingDrop)}°C daha soğuk).` };
-    }
   }
 
   // 6) Yoğun sis
@@ -198,12 +227,23 @@ self.addEventListener('push', (event) => {
         body: payload.body || 'Güncel hava durumu ve kombi öneriniz hazır.',
         tag: payload.tag || 'hk-weather-summary',
         renotify: Boolean(payload.renotify),
+        icon: './icon-192.png',
+        badge: './icon-192.png',
       });
       return;
     }
 
     // Empty push ("tickle") from Cloudflare Worker: fetch live weather with saved prefs
     const prefs = await getSavedPrefs();
+    if (!prefs || !Number.isFinite(Number(prefs.lat)) || !Number.isFinite(Number(prefs.lon))) {
+      await self.registration.showNotification('Hava Durumu', {
+        body: 'Güncel hava durumu ve kombi önerin hazır. Uygulamayı aç.',
+        tag: 'hk-weather-summary',
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+      });
+      return;
+    }
     const city = prefs.city || 'Konumunuz';
     let title = `Hava Durumu · ${city}`;
     let body = `${city} için güncel hava ve kombi öneriniz hazır.`;
@@ -249,6 +289,8 @@ self.addEventListener('push', (event) => {
       tag,
       renotify,
       requireInteraction,
+      icon: './icon-192.png',
+      badge: './icon-192.png',
     });
   })());
 });
@@ -261,5 +303,45 @@ self.addEventListener('notificationclick', (event) => {
       if ('focus' in client) return client.focus();
     }
     if (self.clients.openWindow) return self.clients.openWindow('./');
+  })());
+});
+// Tarayıcı aboneliği yenilerse yeni aboneliği sunucuya kaydet
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const prefs = await getSavedPrefs();
+      const options = event.oldSubscription?.options;
+      let sub = event.newSubscription || null;
+      if (!sub && options) {
+        sub = await self.registration.pushManager.subscribe(options).catch(() => null);
+      }
+      if (sub && prefs?.workerUrl && prefs.notifEnabled !== false) {
+        await fetch(`${prefs.workerUrl}/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subscription: sub.toJSON(),
+            enabled: true,
+            morning: prefs.morning,
+            evening: prefs.evening,
+            alerts: {
+              precip: prefs.alertPrecip !== false,
+              freeze: prefs.alertFreeze !== false,
+              wind: prefs.alertWind !== false,
+              fog: prefs.alertFog !== false,
+              warm_kombi: prefs.alertWarm !== false,
+            },
+            tz: prefs.tz || 'Europe/Istanbul',
+            city: prefs.city || '',
+            lat: prefs.lat,
+            lon: prefs.lon,
+            boilerType: prefs.boilerType || 'condensing',
+            insulation: prefs.insulation || 'medium',
+          }),
+        }).catch(() => {});
+      }
+      const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      allClients.forEach((c) => c.postMessage({ type: 'PUSH_SUB_CHANGED' }));
+    } catch (_) {}
   })());
 });

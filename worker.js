@@ -202,8 +202,12 @@ export default {
           let deleted = false;
           let dirty = false;
 
-          // 1) Mevcut sabah / akşam sabit bildirimleri (aynen korundu)
+          // 1) Sabah / akşam sabit bildirimleri (saatler aynıysa tek bildirim)
+          let sentDailyThisRun = false;
+          const seenTimes = new Set();
           for (const slot of ['morning', 'evening']) {
+            if (seenTimes.has(s[slot])) { s.sent[slot] = `${day} ${s[slot]}`; continue; }
+            seenTimes.add(s[slot]);
             const [h, m] = (s[slot] || '').split(':').map(Number);
             const late = now - (h * 60 + m), mark = `${day} ${s[slot]}`;
             if (!(late >= 0 && late < 10) || s.sent[slot] === mark) continue;
@@ -211,6 +215,7 @@ export default {
             if (r.status === 404 || r.status === 410) { await env.SUBS.delete(name); deleted = true; break; }
             if (!r.ok) { console.log('push hatası', r.status, await r.text()); continue; }
             s.sent[slot] = mark;
+            sentDailyThisRun = true;
             dirty = true;
           }
           if (deleted) continue;
@@ -225,7 +230,11 @@ export default {
                 const wd = await wr.json();
                 if (s.sent.warm_active && Number(wd.current?.temperature_2m) <= 14) { delete s.sent.warm_active; dirty = true; }
                 const evKey = detectImportantEventKey(wd, s.alerts || {}, now);
-                if (evKey && canSendAlert(s.sent, evKey, day, nowMs)) {
+                if (evKey && sentDailyThisRun && canSendAlert(s.sent, evKey, day, nowMs)) {
+                  // Günlük özet bu turda gitti ve uyarıyı içinde gösteriyor; ikinci bildirim gönderme
+                  recordAlertSent(s.sent, evKey, day, nowMs);
+                  dirty = true;
+                } else if (evKey && canSendAlert(s.sent, evKey, day, nowMs)) {
                   const r = await sendPush(s.endpoint, env);
                   if (r.status === 404 || r.status === 410) { await env.SUBS.delete(name); continue; }
                   if (r.ok) {
