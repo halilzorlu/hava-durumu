@@ -1,3 +1,4 @@
+const APP_CACHE = 'hk-app-v2';
 const PREFS_CACHE = 'hk-sw-prefs-v1';
 const PREFS_URL = '/__hk_push_prefs__';
 
@@ -6,20 +7,28 @@ self.addEventListener('install', () => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter((k) => k !== APP_CACHE && k !== PREFS_CACHE)
+        .map((k) => caches.delete(k))
+    );
+    await self.clients.claim();
+  })());
 });
 
 // İnternet varsa güncelini al, yoksa kayıtlı kopyayı göster
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
-  const isAsset = url.origin === self.location.origin || ['script', 'style', 'font'].includes(req.destination);
+  const isAsset = url.origin === self.location.origin;
   if (req.method !== 'GET' || !isAsset) return;
   event.respondWith((async () => {
-    const cache = await caches.open('hk-app-v1');
+    const cache = await caches.open(APP_CACHE);
     try {
       const res = await fetch(req);
-      if (res.ok || res.type === 'opaque') await cache.put(req, res.clone()).catch(() => {});
+      if (res.ok && res.type === 'basic') await cache.put(req, res.clone()).catch(() => {});
       return res;
     } catch (err) {
       const hit = await cache.match(req);
@@ -134,7 +143,7 @@ function detectImportantAlert(d, prefs) {
 
   // 4) Kuvvetli rüzgâr
   if (prefs.alertWind !== false && (curWind >= 35 || curGust >= 50)) {
-    return { tag: 'hk-alert-wind', critical: false, text: `Kuvvetli rüzgâr (${Math.round(curWind)} km/s, hamle ${Math.round(curGust)} km/s).` };
+    return { tag: 'hk-alert-wind', critical: false, text: `Kuvvetli rüzgâr (${Math.round(curWind)} km/sa, hamle ${Math.round(curGust)} km/sa).` };
   }
 
   // 5) Don / ani soğuma (past_days=1 nedeniyle index 1=bugün, 2=yarın)
@@ -151,7 +160,7 @@ function detectImportantAlert(d, prefs) {
   }
 
   // 6) Yoğun sis
-  if ([45, 48].includes(curCode)) {
+  if (prefs.alertFog !== false && [45, 48].includes(curCode)) {
     return { tag: 'hk-alert-fog', critical: false, text: 'Sisli hava — görüş mesafesi düşük olabilir.' };
   }
 
@@ -203,7 +212,7 @@ self.addEventListener('push', (event) => {
     let requireInteraction = false;
 
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${prefs.lat}&longitude=${prefs.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,precipitation_probability&hourly=precipitation_probability,weather_code&daily=temperature_2m_min,temperature_2m_max&past_days=1&forecast_days=2&timezone=auto`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${prefs.lat}&longitude=${prefs.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability,weather_code&daily=temperature_2m_min,temperature_2m_max&past_days=1&forecast_days=2&timezone=auto`;
       const r = await fetch(url);
       if (r.ok) {
         const d = await r.json();

@@ -135,7 +135,7 @@ export default {
         const { enabled, morning, evening, alerts, tz, city, lat, lon, boilerType, insulation } = body;
         await env.SUBS.put(id, JSON.stringify({
           endpoint, enabled, morning, evening,
-          alerts: alerts || { precip: true, freeze: true, wind: true },
+          alerts: alerts || { precip: true, freeze: true, wind: true, fog: true, warm_kombi: true },
           tz: tz || 'Europe/Istanbul',
           city, lat, lon, boilerType, insulation,
           sent: old?.sent || {},
