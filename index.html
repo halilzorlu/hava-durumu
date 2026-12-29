@@ -3811,7 +3811,11 @@
 
         <!-- AYLIK SAYAÇ TAKİBİ: üç sade kart -->
 <style>
-  .hk-c{padding:18px;border-radius:24px;display:flex;flex-direction:column;gap:12px}
+  .hk-c{padding:16px;border-radius:24px;display:flex;flex-direction:column;gap:12px;width:100%;box-sizing:border-box}
+  details.hk-c{display:block}
+  details.hk-c>summary{font-size:14px}
+  details.hk-c[open]>summary{margin-bottom:12px}
+  #botasBillBox.hk-c{gap:4px;text-align:center}
   .hk-c h3{font-size:14px;font-weight:700;margin:0}
   .hk-c p{margin:0}
   .hk-big{font-size:40px;font-weight:800;line-height:1.1}
@@ -3821,6 +3825,11 @@
   .hk-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .hk-num{text-align:center;padding:10px;border-radius:16px;background:var(--glass-bg-soft);border:1px solid var(--glass-border)}
   .hk-num b{display:block;font-size:26px}
+  #hkKombiBox{padding:12px;border-radius:14px;font-weight:600;border-left:5px solid transparent}
+  #hkKombiBox:empty{display:none}
+  #hkKombiBox[data-level=ok]{background:rgba(16,185,129,.18);border-color:#10b981}
+  #hkKombiBox[data-level=low]{background:rgba(59,130,246,.18);border-color:#3b82f6}
+  #hkKombiBox[data-level=high]{background:rgba(245,158,11,.22);border-color:#f59e0b}
 </style>
 <div id="hkResultCard" class="glass-card hk-c">
   <h3 class="text-main">Sıradaki fatura tahmini</h3>
@@ -5285,10 +5294,10 @@
 
       const info = BOTAS_CITIES[state.selectedBotasCityKey] || BOTAS_CITIES.ankara;
       const now = new Date(); now.setHours(12, 0, 0, 0);
-      const limit = state.customLimit > 0 ? state.customLimit : (info.months[now.getMonth()] ?? 300);
+      let limit = state.customLimit > 0 ? state.customLimit : (info.months[now.getMonth()] ?? 300);
       const retail = state.customRetailPrice ?? (info.pEx * 1.2);
       const k1 = state.tariffMode === 'wholesale' ? BOTAS_WHOLESALE_K1 : state.tariffMode === 'exvat' ? (state.customRetailPrice ?? info.pEx) : retail;
-      const k2 = state.tariffMode === 'wholesale' ? BOTAS_WHOLESALE_K2 : k1 * (BOTAS_WHOLESALE_K2 / BOTAS_WHOLESALE_K1);
+      const k2 = state.tariffMode === 'wholesale' ? BOTAS_WHOLESALE_K2 : k1 + (BOTAS_WHOLESALE_K2 - BOTAS_WHOLESALE_K1) * (state.tariffMode === 'exvat' ? 1 : 1.2);
       const defK = PROVINCE_K_FACTOR[state.selectedBotasCityKey] ?? 1.0;
       $('meterKFactor').placeholder = `Otomatik: ${String(defK).replace('.', ',')}`;
       const kRaw = Number(m.kFactor);
@@ -5306,7 +5315,7 @@
       };
 
       const box = $('hkKombiBox');
-      if (box) box.textContent = '';
+      if (box) { box.textContent = ''; delete box.dataset.level; }
       $('hkRec').textContent = '—';
       const hasMeter = m.prev !== '' && m.curr !== '' && m.prev != null && m.curr != null && Number(m.curr) >= Number(m.prev);
       if (!m.lastDate || !hasMeter) return empty('İlk endeksi, okuma tarihini ve bugünkü endeksi gir.');
@@ -5329,6 +5338,14 @@
       const heatRest = (rate - base) * (cycle - elapsed) * weather;
       const rest = base * (cycle - elapsed) + heatRest;
       const total = used + rest;
+      if (!(state.customLimit > 0)) {
+        let share = 0;
+        for (let i = 1; i <= cycle; i++) {
+          const d = new Date(start); d.setDate(d.getDate() + i);
+          share += (info.months[d.getMonth()] ?? 300) / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        }
+        limit = share * 30 / cycle;
+      }
       const price = (m3) => m3 * kf * (m3 * kf > limit ? k2 : k1);
       const bill = price(total);
       const pct = Math.round(total * kf / limit * 100);
@@ -5351,13 +5368,21 @@
       const ins = state.insulation === 'good' ? -3 : state.insulation === 'poor' ? 5 : 0;
       const rec = state.boilerType === 'conventional' ? Math.min(68, Math.max(50, Math.round(58 - 0.8 * temp) + ins)) : Math.min(70, Math.max(35, Math.round(55 - temp) + ins));
       const diff = water - rec;
-      const atRec = price(used + base * (cycle - elapsed) + heatRest * (1 + 0.02 * (rec - 50)) / (1 + 0.02 * (water - 50)));
-      const money = Math.abs(bill - atRec);
+      const level = diff > 3 ? 'high' : diff < -3 ? 'low' : 'ok';
+      // Yalnız yoğuşmalıda ve yüksek yakılıyorsa: her 10°C için ısınmada yaklaşık %5
+      const money = level === 'high' && state.boilerType !== 'conventional' ? bill - price(total - heatRest * 0.005 * diff) : 0;
       $('hkRec').textContent = rec + '°C';
-      if (box) box.textContent = (diff === 0 ? 'Tam önerilen derecedesin.'
-        : `Önerilenden ${Math.abs(diff)}°C ${diff > 0 ? 'yüksek' : 'düşük'} yakıyorsun.` + (money >= 1 ? ` Önerilene getirirsen kalan günlerde yaklaşık ${fmtNum(money, 0)} TL ${diff > 0 ? 'az' : 'fazla'} ödersin.` : ''));
+      if (box) {
+        box.dataset.level = level;
+        box.textContent = level === 'ok' ? 'Uygun: Önerilene yakın yakıyorsun.'
+          : level === 'low' ? `Önerilenden ${-diff}°C düşük. Evin yeterince ısınıyorsa böyle kalabilir. Üşüyorsan dereceyi 2-3°C artır.`
+          : `Önerilenden ${diff}°C yüksek. Düşürürsen bir miktar tasarruf edebilirsin.` + (money >= 10 ? ` Kalan günlerde yaklaşık ${fmtNum(money, 0)} TL.` : '');
+      }
       $('meterAdviceText').textContent = cycle === elapsed ? 'Okuma günü gelmiş. Yeni faturan gelince ilk endeksi güncelle.'
-        : `Günde ortalama ${fmtNum(rate, 1)} m³ yakıyorsun.` + (elapsed < 5 ? ' İlk günlerde tahmin yanıltıcı olabilir.' : '');
+        : `Günde ortalama ${fmtNum(rate, 1)} m³ yakıyorsun.`
+        + (cycle > elapsed ? (limit / kf > used ? ` Limiti aşmamak için günde en fazla ${fmtNum((limit / kf - used) / (cycle - elapsed), 1)} m³ yak.` : ' Limit şimdiden aşıldı.') : '')
+        + (elapsed < 5 ? ' İlk günlerde tahmin yanıltıcı olabilir.' : '')
+        + (new Date(start.getTime() + cycle * 86400000).getFullYear() > 2026 ? ' 2027 fiyat ve limitleri uygulamada yok, sonuç geçici.' : '');
     }
 
     // --- CITY DIRECTORY (81 İL) ---
@@ -8992,10 +9017,12 @@ document.addEventListener('contextmenu', function (e) {
   const tariff = $('tariffRetailBtn').parentElement;
 
   $('meterBoiler').addEventListener('change', (e) => { state.boilerType = e.target.value; savePrefs(); renderAll(); });
-  const limits = fold('İlimin limiti ve fiyatlar', 'glass-card rounded-3xl p-4');
-  const past = fold('Geçmiş faturalarım', 'glass-card rounded-3xl p-4');
-  month.classList.add('glass-card');
-  head.after($('hkResultCard'), $('meterLastDate').closest('.glass-card'), $('hkKombiCard'), month, limits, past);
+  const open = (title) => el('div', 'glass-card hk-c', `<h3 class="text-main">${title}</h3>`);
+  const limits = open('İlimin limiti ve fiyatlar'), past = open('Geçmiş faturalarım');
+  [prov, hist].forEach((c) => { c.classList.remove('glass-card', 'glass-card-glow', 'p-4', 'p-5'); });
+  month.classList.add('glass-card', 'hk-c'); month.classList.remove('p-3', 'rounded-2xl');
+  
+  head.after(month, limits, $('hkKombiCard'), $('meterLastDate').closest('.glass-card'), $('hkResultCard'), past);
   limits.append(tariff, prov, $('hkExtra'));
   renderCalc();
   past.appendChild(hist);
