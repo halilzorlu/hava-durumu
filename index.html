@@ -3809,108 +3809,54 @@
           </p>
         </div>
 
-        <!-- AYLIK SAYAÇ TAKİBİ & FATURA TAHMİNİ (Sadeleştirilmiş) -->
-        <div class="glass-card rounded-3xl p-4 space-y-3.5">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <h3 class="text-sm font-bold text-main flex items-center gap-1.5">
-                <i data-lucide="activity" class="w-4 h-4 text-cyan-300 shrink-0"></i>
-                <span>Fatura Tahmini</span>
-              </h3>
-              <p id="meterSubtitle" class="text-[11px] text-muted-hk mt-0.5">Son faturanı gir, sıradaki faturayı tahmin edelim.</p>
-            </div>
-            <span id="meterStatusBadge" class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Güvenli</span>
-          </div>
+        <!-- AYLIK SAYAÇ TAKİBİ: üç sade kart -->
+<style>
+  .hk-c{padding:18px;border-radius:24px;display:flex;flex-direction:column;gap:12px}
+  .hk-c h3{font-size:14px;font-weight:700;margin:0}
+  .hk-c p{margin:0}
+  .hk-big{font-size:40px;font-weight:800;line-height:1.1}
+  .hk-small{font-size:12px}
+  .hk-f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+  .hk-f input,.hk-f select{width:100%;box-sizing:border-box;min-width:0;padding:10px 12px;font-size:16px}
+  .hk-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hk-num{text-align:center;padding:10px;border-radius:16px;background:var(--glass-bg-soft);border:1px solid var(--glass-border)}
+  .hk-num b{display:block;font-size:26px}
+</style>
+<div id="hkResultCard" class="glass-card hk-c">
+  <h3 class="text-main">Sıradaki fatura tahmini</h3>
+  <p id="meterProjBill" class="hk-big text-main">—</p>
+  <div style="height:10px;border-radius:9px;overflow:hidden;background:rgba(148,163,184,.22)"><div id="meterLimitBar" class="bg-emerald-400" style="height:100%;width:0;background-color:#34d399"></div></div>
+  <p id="meterPctText" class="hk-small text-sub"></p>
+  <p id="meterDaysText" class="hk-small text-sub"></p>
+  <p id="meterAdviceText" class="hk-small text-muted-hk"></p>
+  <button id="quickAddForecastBtn" type="button" class="hk-input hk-small" style="padding:10px;font-weight:700">Geçmişe kaydet</button>
+  <p id="quickAddFeedback" class="hidden hk-small"></p>
+</div>
+<div class="glass-card hk-c">
+  <h3 class="text-main">Sayaç endeksleri</h3>
+  <label class="hk-f text-main">İlk endeksin okunduğu gün<input id="meterLastDate" type="date" class="hk-input"></label>
+  <div class="hk-two">
+    <label class="hk-f text-main">İlk endeks<input id="meterPrevVal" type="number" inputmode="decimal" min="0" class="hk-input" placeholder="ör. 1240"></label>
+    <label class="hk-f text-main">Bugünkü endeks<input id="meterCurrVal" type="number" inputmode="decimal" min="0" class="hk-input" placeholder="ör. 1315"></label>
+  </div>
+</div>
+<div id="hkKombiCard" class="glass-card hk-c">
+  <h3 class="text-main">Kombi</h3>
+  <label class="hk-f text-main">Kombi türü<select id="meterBoiler" class="hk-select"><option value="condensing">Yoğuşmalı</option><option value="conventional">Konvansiyonel (eski tip)</option></select></label>
+  <label class="hk-f text-main"><span>Kaç derecede yakıyorsun?</span><input id="meterKombi" type="range" min="35" max="75" step="1"></label>
+  <div class="hk-two">
+    <div class="hk-num text-main"><span class="hk-small">Seninki</span><b id="meterKombiVal">50°C</b></div>
+    <div class="hk-num text-main"><span class="hk-small">Önerilen</span><b id="hkRec">—</b></div>
+  </div>
+  <p id="hkKombiBox" class="hk-small text-sub"></p>
+</div>
+<div style="display:none">
+  <span id="meterUsedM3"></span><span id="meterUsedKwh"></span><span id="meterDailyAvg"></span><span id="meterProjM3"></span><span id="meterProjKwh"></span><span id="meterProjPrice"></span><span id="meterStatusBadge"></span><div id="botasLimitAlert" class="hidden"><p id="botasLimitAlertText"></p></div>
+</div>
+<div id="hkExtra" class="hk-f text-main">K faktörü (faturanda yazar, boş kalabilir)<input id="meterKFactor" type="number" min="0.7" max="1.3" step="0.001" class="hk-input"><p id="meterTariffInfo" class="hk-small text-muted-hk"></p></div>
 
-          <!-- Adım adım sade girişler -->
-          <div id="meterInputsBlock" class="space-y-2.5">
-            <label class="block min-w-0 overflow-hidden">
-              <span class="text-[11px] font-semibold text-main block mb-1">1. Son faturanın okuma tarihi</span>
-              <input id="meterLastDate" type="date" class="hk-input w-full min-w-0 max-w-full tabular-nums" />
-            </label>
-            <label class="block min-w-0"><span class="text-[11px] font-semibold text-main block mb-1">2. Gelen faturadaki tüketim (m³)</span>
-<input id="meterBillM3" type="number" inputmode="decimal" min="0" placeholder="ör. 120" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm tabular-nums" /></label>
-<label class="block min-w-0"><span class="text-[11px] font-semibold text-main block mb-1">3. Kombiyi kaç derecede yakıyorsun? <b id="meterKombiVal">50°C</b></span>
-<input id="meterKombi" type="range" min="35" max="75" step="1" class="w-full" /></label>
-<p class="text-[11px] text-muted-hk">İstersen sayacı da gir, tahmin daha doğru olur:</p>
-<div class="grid grid-cols-2 gap-2.5">
-              <label class="block min-w-0">
-                <span class="text-[11px] font-semibold text-main block mb-0.5">Faturadaki sayaç</span>
-                <span class="text-[9.5px] text-muted-hk block mb-1">Son faturadaki (m³)</span>
-                <input id="meterPrevVal" type="number" min="0" step="1" placeholder="ör. 1240" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm font-semibold tabular-nums" />
-              </label>
-              <label class="block min-w-0">
-                <span class="text-[11px] font-semibold text-main block mb-0.5">Bugünkü sayaç</span>
-                <span class="text-[9.5px] text-muted-hk block mb-1">Ekranda yazan (m³)</span>
-                <input id="meterCurrVal" type="number" min="0" step="1" placeholder="ör. 1365" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm font-semibold tabular-nums" />
-              </label>
-            </div>
-            <details class="rounded-xl px-3 py-1.5 text-[11px]" style="background:var(--glass-bg-soft);border:1px solid var(--glass-border);">
-              <summary class="cursor-pointer font-semibold text-muted-hk select-none">İleri ayarlar (K Faktörü · genelde dokunmayın)</summary>
-              <div class="pt-2 pb-1 space-y-1.5">
-                <div class="flex items-center gap-2">
-                  <input id="meterKFactor" type="number" min="0.7" max="1.3" step="0.001" placeholder="Otomatik: 0,925" class="hk-input flex-1 min-w-0 px-3 py-2 text-xs font-semibold tabular-nums" />
-                  <button id="kFactorHelpBtn" type="button" class="inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold shrink-0" style="background:rgba(148,163,184,0.28);color:var(--text-primary);" aria-label="K Faktörü yardımı" title="K Faktörü nedir?">?</button>
-                </div>
-                <p id="kFactorHelpNote" class="text-[10px] text-sub leading-snug">
-                  Boş bırakırsanız şehrin rakımına göre otomatik hesaplanır. Faturanın altındaki <strong>K Faktörü</strong> değerini isterseniz buraya yazabilirsiniz.
-                </p>
-              </div>
-            </details>
-          </div>
-
-          <!-- Büyük ve Net Sonuç Kartı: Tahmini Fatura -->
-          <div id="meterBillCard" class="rounded-2xl p-3.5 flex items-center justify-between gap-2" style="background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.36);">
-            <div>
-              <p class="text-[11px] font-semibold text-emerald-300">Sıradaki Tahmini Fatura</p>
-              <p id="meterProjPrice" class="text-[10px] text-emerald-300/90 tabular-nums mt-0.5">K1 · 17,56 TL/m³</p>
-            </div>
-            <p id="meterProjBill" class="text-2xl font-extrabold text-emerald-200 tabular-nums">0 TL</p>
-          </div>
-          <button id="quickAddForecastBtn" type="button" class="w-full rounded-2xl py-2.5 px-3 text-xs font-bold text-white flex items-center justify-center gap-1.5 transition" style="background:linear-gradient(135deg,#0284c7,#0369a1);">
-            <span>+ Bu Tahmini Fatura Geçmişine Ekle</span>
-          </button>
-          <p id="quickAddFeedback" class="hidden text-[11px] font-semibold text-emerald-300 text-center"></p>
-
-          <!-- Sade 3'lü Tüketim Özeti -->
-          <div class="grid grid-cols-3 gap-2">
-            <div class="rounded-2xl p-2.5 text-center" style="background:var(--glass-bg-soft);border:1px solid var(--glass-border);">
-              <p class="text-[10px] text-muted-hk">Şimdiye Kadar</p>
-              <p id="meterUsedM3" class="text-sm font-extrabold text-main tabular-nums mt-0.5">0 m³</p>
-              <p id="meterUsedKwh" class="text-[9.5px] text-muted-hk tabular-nums">~0 kWh</p>
-            </div>
-            <div class="rounded-2xl p-2.5 text-center" style="background:var(--glass-bg-soft);border:1px solid var(--glass-border);">
-              <p class="text-[10px] text-muted-hk">Günlük Ort.</p>
-              <p id="meterDailyAvg" class="text-sm font-extrabold text-main tabular-nums mt-0.5">0,0 m³</p>
-              <p class="text-[9.5px] text-muted-hk">gün başına</p>
-            </div>
-            <div class="rounded-2xl p-2.5 text-center" style="background:var(--glass-bg-soft);border:1px solid var(--glass-border);">
-              <p class="text-[10px] text-muted-hk">Fatura Toplamı</p>
-              <p id="meterProjM3" class="text-sm font-extrabold text-main tabular-nums mt-0.5">0 m³</p>
-              <p id="meterProjKwh" class="text-[9.5px] text-muted-hk tabular-nums">~0 kWh</p>
-            </div>
-          </div>
-
-          <!-- Limit Çubuğu & Uyarı -->
-          <div>
-            <div class="flex justify-between text-[11px] mb-1">
-              <span id="meterDaysText" class="text-sub">Geçen gün: — · Kalan: —</span>
-              <span id="meterPctText" class="font-bold text-emerald-300 tabular-nums">Limitin %0'ı</span>
-            </div>
-            <div class="w-full h-2.5 rounded-full overflow-hidden" style="background:rgba(148,163,184,0.22);">
-              <div id="meterLimitBar" class="h-full rounded-full bg-emerald-400 transition-all duration-300" style="width:0%"></div>
-            </div>
-            <div id="botasLimitAlert" class="hidden mt-2 rounded-xl px-3 py-2 flex items-start gap-2 border" style="background:rgba(245,158,11,0.14);border-color:rgba(251,191,36,0.42);" role="alert">
-              <i data-lucide="triangle-alert" class="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5"></i>
-              <p id="botasLimitAlertText" class="text-[11px] font-semibold text-main leading-snug"></p>
-            </div>
-            <p id="meterAdviceText" class="text-[11px] text-muted-hk mt-1.5 leading-snug">Yukarıdaki 3 bilgiyi girdiğinizde ay sonu tahmini otomatik hesaplanır.</p>
-            <div id="meterTariffInfo" class="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-xl px-2.5 py-1 text-[10px] font-semibold warm-badge border">Ankara · BAŞKENTGAZ — KDV Dahil: 17,56 TL/m³</div>
-          </div>
-        </div>
-
-        <div class="glass-card rounded-3xl p-4 space-y-3.5">
-          <!-- Aylık Fatura Geçmişi & Kıyas Grafiği -->
+<div class="glass-card rounded-3xl p-4 space-y-3.5">
+<!-- Aylık Fatura Geçmişi & Kıyas Grafiği -->
           <div class="space-y-3">
             <!-- Başlık & Tek "+ Fatura Ekle" Butonu -->
             <div class="flex items-center justify-between gap-2">
@@ -5329,11 +5275,12 @@
 
     function renderCalc() {
       const $ = (id) => document.getElementById(id);
-      if (!$('meterLastDate') || !$('meterBillM3')) return;
+      if (!$('meterLastDate') || !$('meterBoiler')) return;
       const m = state.meter;
       const water = Number(m.kombi) || 50;
-      [['meterLastDate', m.lastDate], ['meterPrevVal', m.prev], ['meterCurrVal', m.curr], ['meterBillM3', m.billM3], ['meterKombi', water]]
+      [['meterLastDate', m.lastDate], ['meterPrevVal', m.prev], ['meterCurrVal', m.curr], ['meterKombi', water]]
         .forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v ?? ''; });
+      $('meterBoiler').value = state.boilerType;
       $('meterKombiVal').textContent = water + '°C';
 
       const info = BOTAS_CITIES[state.selectedBotasCityKey] || BOTAS_CITIES.ankara;
@@ -5352,43 +5299,35 @@
         ['meterUsedM3','meterUsedKwh','meterDailyAvg','meterProjM3','meterProjKwh','meterProjBill','meterProjPrice'].forEach((id) => { if ($(id)) $(id).textContent = '—'; });
         $('meterStatusBadge').textContent = 'Bilgi bekleniyor';
         $('meterDaysText').textContent = `İl limiti: ${fmtNum(limit, 0)} m³`;
+        $('meterProjBill').textContent = '—';
         $('meterPctText').textContent = '';
         $('meterLimitBar').style.width = '0%';
         $('meterAdviceText').textContent = msg;
       };
 
-      const billM3 = Number(m.billM3) || 0;
+      const box = $('hkKombiBox');
+      if (box) box.textContent = '';
+      $('hkRec').textContent = '—';
       const hasMeter = m.prev !== '' && m.curr !== '' && m.prev != null && m.curr != null && Number(m.curr) >= Number(m.prev);
-      if (!m.lastDate || (!billM3 && !hasMeter)) return empty('Son okuma tarihini ve gelen faturadaki m³ değerini gir.');
+      if (!m.lastDate || !hasMeter) return empty('İlk endeksi, okuma tarihini ve bugünkü endeksi gir.');
       const start = new Date(m.lastDate + 'T12:00:00');
       const elapsed = Math.round((now - start) / 86400000);
-      if (elapsed < 0 || elapsed > 60) return empty('Okuma tarihi son 60 gün içinde olmalı. Son faturandaki tarihi gir.');
+      if (elapsed < 1 || elapsed > 60) return empty('Okuma tarihi dün ile 60 gün öncesi arasında olmalı.');
       const data = hkLoadDaily();
-      if (!data.days) return empty(data.failed ? 'Hava verisi alınamadı. İnternetini kontrol et.' : 'Hava verisi yükleniyor…');
-
-      const known = Object.keys(data.days).sort().slice(-7).map((d) => data.days[d]);
-      const fallback = known.reduce((x, y) => x + y, 0) / known.length;
-      // i: okuma tarihinden itibaren gün; ısınma ihtiyacı kombi derecesine göre artar/azalır
-      const heat = (i, w) => {
-        const d = new Date(start); d.setDate(d.getDate() + i);
-        const t = data.days[d.toLocaleDateString('sv-SE')] ?? fallback;
-        return Math.max(0, 18 - t) * (1 + 0.02 * (w - 50));
+      const at = (i) => { const d = new Date(start); d.setDate(d.getDate() + i); return data.days?.[d.toLocaleDateString('sv-SE')]; };
+      const avgNeed = (from, to) => {
+        let sum = 0, n = 0;
+        for (let i = from; i < to; i++) { const t = at(i) ?? at(elapsed + 14); if (t != null) { sum += Math.max(0, 18 - t); n++; } }
+        return n ? sum / n : null;
       };
-      const sum = (from, to, w) => { let x = 0; for (let i = from; i < to; i++) x += heat(i, w); return x; };
-
-      // Senin tüketim alışkanlığın: sayaç varsa ondan, yoksa gelen faturadan
-      const fromMeter = hasMeter && elapsed >= 3;
-      if (!fromMeter && !billM3) return empty('Sayaçtan tahmin için en az 3 gün geçmeli. Faturadaki m³ değerini de gir.');
-      const n = fromMeter ? elapsed : 30;
-      const actual = fromMeter ? Number(m.curr) - Number(m.prev) : billM3;
-      const h = fromMeter ? sum(0, n, water) : sum(-30, 0, water);
-      const base = Math.min(0.6, actual / n);       // sıcak su + ocak (günlük)
-      const perDeg = h >= 30 ? Math.max(0, actual - base * n) / h : 0.4;
-
       const cycle = Math.max(30, elapsed);
-      const model = (from, to, w) => base * (to - from) + perDeg * sum(from, to, w);
-      const used = hasMeter ? Number(m.curr) - Number(m.prev) : model(0, elapsed, water);
-      const rest = model(elapsed, cycle, water);
+      const used = Number(m.curr) - Number(m.prev);
+      const rate = used / elapsed;
+      const base = Math.min(0.6, rate); // sıcak su + ocak
+      const past = avgNeed(0, elapsed), next = avgNeed(elapsed, cycle);
+      const weather = past >= 2 && next != null ? Math.min(2, Math.max(0.5, next / past)) : 1;
+      const heatRest = (rate - base) * (cycle - elapsed) * weather;
+      const rest = base * (cycle - elapsed) + heatRest;
       const total = used + rest;
       const price = (m3) => m3 * kf * (m3 * kf > limit ? k2 : k1);
       const bill = price(total);
@@ -5404,11 +5343,21 @@
       $('meterProjPrice').textContent = `${over ? 'Limit üstü' : 'Limit içi'} · ${fmtNum(over ? k2 : k1, 2)} TL/m³`;
       $('meterStatusBadge').textContent = over ? 'Limit aşılıyor' : pct > 85 ? 'Limite yakın' : 'Güvenli';
       $('meterDaysText').textContent = `Geçen: ${elapsed} gün · Kalan: ${cycle - elapsed} gün`;
-      $('meterPctText').textContent = `${fmtNum(limit, 0)} m³ limitin %${pct}'i`;
+      $('meterPctText').textContent = `Toplam ${fmtNum(total, 0)} m³ · ${fmtNum(limit, 0)} m³ il limitinin %${pct}'i`;
       $('meterLimitBar').style.width = Math.min(100, pct) + '%';
-      const save = bill - price(used + model(elapsed, cycle, water - 5));
-      $('meterAdviceText').textContent = cycle === elapsed ? 'Okuma günü gelmiş. Yeni faturan gelince bilgileri güncelle.'
-        : save >= 1 ? `Kalan günlerde kombiyi 5°C kısarsan yaklaşık ${fmtNum(save, 0)} TL az ödersin.` : 'Havalar ılık, kombi derecesinin etkisi az.';
+      // Önerilen derece ile kullanıcının derecesi arasındaki fark
+      const today = data.days?.[now.toLocaleDateString('sv-SE')] ?? state.weather.current?.temp;
+      const temp = Number.isFinite(today) ? today : 8;
+      const ins = state.insulation === 'good' ? -3 : state.insulation === 'poor' ? 5 : 0;
+      const rec = state.boilerType === 'conventional' ? Math.min(68, Math.max(50, Math.round(58 - 0.8 * temp) + ins)) : Math.min(70, Math.max(35, Math.round(55 - temp) + ins));
+      const diff = water - rec;
+      const atRec = price(used + base * (cycle - elapsed) + heatRest * (1 + 0.02 * (rec - 50)) / (1 + 0.02 * (water - 50)));
+      const money = Math.abs(bill - atRec);
+      $('hkRec').textContent = rec + '°C';
+      if (box) box.textContent = (diff === 0 ? 'Tam önerilen derecedesin.'
+        : `Önerilenden ${Math.abs(diff)}°C ${diff > 0 ? 'yüksek' : 'düşük'} yakıyorsun.` + (money >= 1 ? ` Önerilene getirirsen kalan günlerde yaklaşık ${fmtNum(money, 0)} TL ${diff > 0 ? 'az' : 'fazla'} ödersin.` : ''));
+      $('meterAdviceText').textContent = cycle === elapsed ? 'Okuma günü gelmiş. Yeni faturan gelince ilk endeksi güncelle.'
+        : `Günde ortalama ${fmtNum(rate, 1)} m³ yakıyorsun.` + (elapsed < 5 ? ' İlk günlerde tahmin yanıltıcı olabilir.' : '');
     }
 
     // --- CITY DIRECTORY (81 İL) ---
@@ -7295,7 +7244,7 @@
     document.getElementById('botasCustomLimit').addEventListener('input', (e) => { const v = Number(e.target.value); state.customLimit = v > 0 ? v : null; renderAll(); });
     document.getElementById('botasCustomPrice').addEventListener('input', (e) => { const v = Number(e.target.value); if (v >= 5 && v <= 60) { state.customRetailPrice = v; state.tariffMode = 'retail'; renderAll(); } });
 
-    ['meterBillM3', 'meterKombi'].forEach((id) => document.getElementById(id).addEventListener('input', (e) => { state.meter[id === 'meterKombi' ? 'kombi' : 'billM3'] = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); }));
+    ['meterKombi'].forEach((id) => document.getElementById(id).addEventListener('input', (e) => { state.meter[id === 'meterKombi' ? 'kombi' : 'billM3'] = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); }));
     document.getElementById('meterLastDate').addEventListener('change', (e) => { state.meter.lastDate = e.target.value; saveMeter(); renderCalc(); });
     document.getElementById('meterPrevVal').addEventListener('input', (e) => { state.meter.prev = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
     document.getElementById('meterCurrVal').addEventListener('input', (e) => { state.meter.curr = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
@@ -9031,7 +8980,7 @@ document.addEventListener('contextmenu', function (e) {
 /* Sade Doğalgaz sekmesi: mevcut kartlar yeniden sıralanır, kimlikler değişmez */
 (() => {
   const $ = (id) => document.getElementById(id);
-  const view = $('viewKonfor'), bill = $('meterProjBill').closest('.glass-card');
+  const view = $('viewKonfor');
   const prov = $('botasBillBox').closest('.glass-card-glow'), month = $('botasBillBox');
   const hist = $('billHistoryChart').closest('.glass-card');
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls || ''; if (html) e.innerHTML = html; return e; };
@@ -9042,25 +8991,13 @@ document.addEventListener('contextmenu', function (e) {
   head.querySelector('h2').textContent = 'Doğalgaz';
   const tariff = $('tariffRetailBtn').parentElement;
 
-  // Fatura kartı: sonuç üstte, bilgiler kapanır
-  const result = $('meterBillCard'), limit = $('meterLimitBar').parentElement.parentElement;
-  const inputs = $('meterInputsBlock'), add = $('quickAddForecastBtn'), fb = $('quickAddFeedback');
-  const info = fold('Bilgilerim · Düzenle'); info.id = 'hkInputs';
-  const more = fold('Daha doğru tahmin (sayaç, K faktörü)');
-  const meterGrid = $('meterPrevVal').closest('.grid');
-  const note = meterGrid.previousElementSibling, kDetails = $('meterKFactor').closest('details');
-  more.append(meterGrid, kDetails); note.remove();
-  inputs.appendChild(more); info.appendChild(inputs);
-  $('meterUsedM3').closest('.grid').classList.add('hidden');
-  bill.append(result, limit, info, add, fb);
-  const m = state.meter;
-  info.open = !(m.lastDate && (m.billM3 || (m.prev !== '' && m.curr !== '')));
-
+  $('meterBoiler').addEventListener('change', (e) => { state.boilerType = e.target.value; savePrefs(); renderAll(); });
   const limits = fold('İlimin limiti ve fiyatlar', 'glass-card rounded-3xl p-4');
   const past = fold('Geçmiş faturalarım', 'glass-card rounded-3xl p-4');
   month.classList.add('glass-card');
-  head.after(bill, month, limits, past);
-  limits.append(tariff, prov);
+  head.after($('hkResultCard'), $('meterLastDate').closest('.glass-card'), $('hkKombiCard'), month, limits, past);
+  limits.append(tariff, prov, $('hkExtra'));
+  renderCalc();
   past.appendChild(hist);
 })();
 </script>
