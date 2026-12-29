@@ -5301,7 +5301,6 @@
       return { lastDate: '', prev: '', curr: '' };
     }
     state.meter = loadMeter();
-    document.getElementById('botasEstBill')?.parentElement.classList.add('hidden');
 
     function saveMeter() {
       try { localStorage.setItem('havakonfor_meter', JSON.stringify(state.meter)); } catch (_) {}
@@ -9027,6 +9026,43 @@
 document.addEventListener('contextmenu', function (e) {
   if (!e.target.closest('input, textarea, select, [contenteditable="true"]')) e.preventDefault();
 });
+</script>
+<script>
+/* Sade Doğalgaz sekmesi: mevcut kartlar yeniden sıralanır, kimlikler değişmez */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const view = $('viewKonfor'), bill = $('meterProjBill').closest('.glass-card');
+  const prov = $('botasBillBox').closest('.glass-card-glow'), month = $('botasBillBox');
+  const hist = $('billHistoryChart').closest('.glass-card');
+  const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls || ''; if (html) e.innerHTML = html; return e; };
+  const fold = (title, cls) => { const d = el('details', cls); d.appendChild(el('summary', 'cursor-pointer select-none text-xs font-bold text-main py-1', title)); return d; };
+
+  // Sayfa başlığı
+  const head = view.firstElementChild;
+  head.querySelector('h2').textContent = 'Doğalgaz';
+  const tariff = $('tariffRetailBtn').parentElement;
+
+  // Fatura kartı: sonuç üstte, bilgiler kapanır
+  const result = $('meterBillCard'), limit = $('meterLimitBar').parentElement.parentElement;
+  const inputs = $('meterInputsBlock'), add = $('quickAddForecastBtn'), fb = $('quickAddFeedback');
+  const info = fold('Bilgilerim · Düzenle'); info.id = 'hkInputs';
+  const more = fold('Daha doğru tahmin (sayaç, K faktörü)');
+  const meterGrid = $('meterPrevVal').closest('.grid');
+  const note = meterGrid.previousElementSibling, kDetails = $('meterKFactor').closest('details');
+  more.append(meterGrid, kDetails); note.remove();
+  inputs.appendChild(more); info.appendChild(inputs);
+  $('meterUsedM3').closest('.grid').classList.add('hidden');
+  bill.append(result, limit, info, add, fb);
+  const m = state.meter;
+  info.open = !(m.lastDate && (m.billM3 || (m.prev !== '' && m.curr !== '')));
+
+  const limits = fold('İlimin limiti ve fiyatlar', 'glass-card rounded-3xl p-4');
+  const past = fold('Geçmiş faturalarım', 'glass-card rounded-3xl p-4');
+  month.classList.add('glass-card');
+  head.after(bill, month, limits, past);
+  limits.append(tariff, prov);
+  past.appendChild(hist);
+})();
 </script>
 </body>
 </html>
