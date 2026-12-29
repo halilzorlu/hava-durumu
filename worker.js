@@ -1,10 +1,7 @@
 const HOSTS = /(^|\.)(googleapis\.com|mozilla\.com|windows\.com|apple\.com)$/;
 const enc = new TextEncoder();
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const unb64 = (s) => {
-  const b64s = String(s).replace(/-/g, '+').replace(/_/g, '/');
-  return Uint8Array.from(atob(b64s + '='.repeat((4 - (b64s.length % 4)) % 4)), (c) => c.charCodeAt(0));
-};
+const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const publicKey = (j) => b64(new Uint8Array([4, ...unb64(j.x), ...unb64(j.y)]));
 
 const CORS = {
@@ -33,7 +30,6 @@ async function sendPush(endpoint, env) {
       Authorization: `vapid t=${data}.${b64(sig)}, k=${publicKey(jwk)}`,
       TTL: '3600',
       Urgency: 'high',
-      'Content-Length': '0',
     },
   });
 }
@@ -84,16 +80,21 @@ function detectImportantEventKey(d, alerts = {}, nowMinutes = 720) {
   if ([95, 96, 99].includes(curCode)) return 'storm';
   if ([71, 73, 75, 77, 85, 86].includes(curCode)) return 'snow';
 
-  // Sessiz saatlerde yalnızca şiddetli don (-5°C ve altı) bildirilir
-  if (quiet) {
-    if (alerts.freeze !== false && Number.isFinite(curTemp) && curTemp <= -5) return 'freeze';
-    return null;
+  if (alerts.freeze !== false) {
+    const todayMin = Number(daily.temperature_2m_min?.[0]);
+    const tomMin = Number(daily.temperature_2m_min?.[1]);
+    const drop = Number.isFinite(todayMin) && Number.isFinite(tomMin) ? (todayMin - tomMin) : 0;
+    // Sessiz saatlerde yalnızca şiddetli don (-5°C ve altı) bildirilir
+    if (quiet && !(Number.isFinite(curTemp) && curTemp <= -5)) return null;
+    if ((Number.isFinite(curTemp) && curTemp <= 0) || drop >= 5) return 'freeze';
   }
+
+  // Rutin olaylar sessiz saatlerde (23:30–07:00) susturulur
+  if (quiet) return null;
 
   if (alerts.precip !== false && Array.isArray(hourly.time) && hourly.time.length) {
     const curHour = String(cur.time || '').slice(0, 13);
-    const foundIdx = hourly.time.findIndex((t) => String(t).slice(0, 13) === curHour);
-    const startIdx = foundIdx >= 0 ? foundIdx : 0;
+    const startIdx = Math.max(0, hourly.time.findIndex((t) => String(t).slice(0, 13) === curHour));
     for (let i = startIdx; i < Math.min(startIdx + 4, hourly.time.length); i++) {
       const prob = Number(hourly.precipitation_probability?.[i] ?? 0);
       const code = Number(hourly.weather_code?.[i] ?? -1);
@@ -103,14 +104,6 @@ function detectImportantEventKey(d, alerts = {}, nowMinutes = 720) {
   }
 
   if (alerts.wind !== false && (curWind >= 35 || curGust >= 50)) return 'wind';
-
-  if (alerts.freeze !== false) {
-    const todayMin = Number(daily.temperature_2m_min?.[0]);
-    const tomMin = Number(daily.temperature_2m_min?.[1]);
-    const drop = Number.isFinite(todayMin) && Number.isFinite(tomMin) ? (todayMin - tomMin) : 0;
-    if ((Number.isFinite(curTemp) && curTemp <= 0) || drop >= 5) return 'freeze';
-  }
-
   if (alerts.fog !== false && [45, 48].includes(curCode)) return 'fog';
 
   // Kombi tasarruf / ısınma hatırlatması (19°C üzeri, uygulama ile aynı eşik)
@@ -121,38 +114,12 @@ function detectImportantEventKey(d, alerts = {}, nowMinutes = 720) {
 
 const idOf = async (endpoint) => b64(await crypto.subtle.digest('SHA-256', enc.encode(endpoint)));
 
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-function cleanSubscribeBody(body) {
-  const alertsIn = body.alerts && typeof body.alerts === 'object' ? body.alerts : {};
-  let tz = typeof body.tz === 'string' && body.tz.length <= 60 ? body.tz : 'Europe/Istanbul';
-  try { new Intl.DateTimeFormat('en-CA', { timeZone: tz }); } catch (_) { tz = 'Europe/Istanbul'; }
-  const lat = Number(body.lat), lon = Number(body.lon);
-  return {
-    enabled: body.enabled === true,
-    morning: TIME_RE.test(body.morning || '') ? body.morning : '08:00',
-    evening: TIME_RE.test(body.evening || '') ? body.evening : '19:30',
-    alerts: {
-      precip: alertsIn.precip !== false,
-      freeze: alertsIn.freeze !== false,
-      wind: alertsIn.wind !== false,
-      fog: alertsIn.fog !== false,
-      warm_kombi: alertsIn.warm_kombi !== false,
-    },
-    tz,
-    city: typeof body.city === 'string' ? body.city.slice(0, 80) : '',
-    lat: Number.isFinite(lat) && Math.abs(lat) <= 90 ? lat : null,
-    lon: Number.isFinite(lon) && Math.abs(lon) <= 180 ? lon : null,
-    boilerType: ['condensing', 'conventional', 'standard'].includes(body.boilerType) ? body.boilerType : 'condensing',
-    insulation: ['good', 'medium', 'poor'].includes(body.insulation) ? body.insulation : 'medium',
-  };
-}
-
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const path = new URL(request.url).pathname;
     try {
-      if (!env.VAPID_JWK || !env.SUBS) return withCors(new Response('Worker ayarları eksik (VAPID_JWK / SUBS)', { status: 500 }));
+      if (!env.VAPID_JWK) return withCors(new Response('VAPID_JWK tanımlı değil', { status: 500 }));
       if (path === '/key') return withCors(Response.json({ key: publicKey(JSON.parse(env.VAPID_JWK)) }));
       if (request.method !== 'POST') return withCors(new Response('Bulunamadı', { status: 404 }));
       const body = await request.json();
@@ -165,16 +132,17 @@ export default {
       const id = await idOf(endpoint);
       if (path === '/subscribe') {
         const old = await env.SUBS.get(id, 'json');
-        const clean = cleanSubscribeBody(body);
+        const { enabled, morning, evening, alerts, tz, city, lat, lon, boilerType, insulation } = body;
         await env.SUBS.put(id, JSON.stringify({
-          endpoint, ...clean,
+          endpoint, enabled, morning, evening,
+          alerts: alerts || { precip: true, freeze: true, wind: true },
+          tz: tz || 'Europe/Istanbul',
+          city, lat, lon, boilerType, insulation,
           sent: old?.sent || {},
         }));
         return withCors(Response.json({ ok: true }));
       }
       if (path === '/test') {
-        const existing = await env.SUBS.get(id, 'json');
-        if (!existing) return withCors(new Response('Önce bildirimleri açıp senkronize edin', { status: 404 }));
         const r = await sendPush(endpoint, env);
         return withCors(Response.json({ ok: r.ok, status: r.status, detail: await r.text() }, { status: r.ok ? 200 : 502 }));
       }
@@ -205,10 +173,9 @@ export default {
 
           // 1) Mevcut sabah / akşam sabit bildirimleri (aynen korundu)
           for (const slot of ['morning', 'evening']) {
-            if (!TIME_RE.test(s[slot] || '')) continue;
-            const [h, m] = s[slot].split(':').map(Number);
+            const [h, m] = (s[slot] || '').split(':').map(Number);
             const late = now - (h * 60 + m), mark = `${day} ${s[slot]}`;
-            if (!(late >= 0 && late < 30) || s.sent[slot] === mark) continue;
+            if (!(late >= 0 && late < 10) || s.sent[slot] === mark) continue;
             const r = await sendPush(s.endpoint, env);
             if (r.status === 404 || r.status === 410) { await env.SUBS.delete(name); deleted = true; break; }
             if (!r.ok) { console.log('push hatası', r.status, await r.text()); continue; }
@@ -220,7 +187,7 @@ export default {
           // 2) Önemli hava olayları (6 saatlik cooldown + sessiz saatler + kombi ısınma)
           if (Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lon))) {
             try {
-              const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(s.lat)}&longitude=${encodeURIComponent(s.lon)}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability,weather_code&daily=temperature_2m_min,temperature_2m_max&forecast_days=2&timezone=auto`;
+              const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability,weather_code&daily=temperature_2m_min,temperature_2m_max&forecast_days=2&timezone=auto`;
               const wr = await fetch(wUrl);
               if (wr.ok) {
                 const wd = await wr.json();
@@ -242,10 +209,6 @@ export default {
             }
           }
 
-          for (const [k, v] of Object.entries(s.sent)) {
-            if (typeof v === 'number' && nowMs - v > 7 * 86400000) { delete s.sent[k]; dirty = true; }
-            else if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) && v.slice(0, 10) < day && k.startsWith('alert_')) { delete s.sent[k]; dirty = true; }
-          }
           if (dirty) await env.SUBS.put(name, JSON.stringify(s));
         } catch (e) { console.log('zamanlama hatası', e.message); }
       }

@@ -4248,9 +4248,7 @@
       if (cached && cached.weather?.current && Array.isArray(cached.weather.daily) &&
           cached.weather.daily.length && Number.isFinite(cached.savedAt) &&
           cached.savedAt > 0 && cached.savedAt <= Date.now()) {
-        const requestedLabel = state.weather?.locationName;
         state.weather = cached.weather;
-        if (requestedLabel) state.weather.locationName = requestedLabel;
         if (cached.sunrise) state.sunrise = cached.sunrise;
         if (cached.sunset) state.sunset = cached.sunset;
         weatherDataKey = key;
@@ -4293,24 +4291,15 @@
       const sp = localStorage.getItem('havakonfor_prefs');
       if (sp) {
         const p = JSON.parse(sp);
-        if (['system','dark','light'].includes(p.themePref)) state.themePref = p.themePref;
-        if (['good','medium','poor'].includes(p.insulation)) state.insulation = p.insulation;
-        if (['condensing','conventional'].includes(p.boilerType)) state.boilerType = p.boilerType;
-        if (['inverter','standard'].includes(p.acType)) state.acType = p.acType;
-        if (BOTAS_CITIES[p.selectedBotasCityKey]) state.selectedBotasCityKey = p.selectedBotasCityKey;
-        if (['retail','exvat','wholesale'].includes(p.tariffMode)) state.tariffMode = p.tariffMode;
-        if (Number.isFinite(p.customLimit) && p.customLimit > 0) state.customLimit = p.customLimit;
-        if (Number.isFinite(p.customRetailPrice) && p.customRetailPrice >= 5 && p.customRetailPrice <= 60) state.customRetailPrice = p.customRetailPrice;
+        ['themePref','insulation','boilerType','acType','selectedBotasCityKey'].forEach((k) => {
+          if (p[k] !== undefined) state[k] = p[k];
+        });
       }
       const sn = localStorage.getItem('havakonfor_notif');
       if (sn) Object.assign(state.notif, JSON.parse(sn));
       if (typeof state.notif.alertPrecip !== 'boolean') state.notif.alertPrecip = true;
       if (typeof state.notif.alertFreeze !== 'boolean') state.notif.alertFreeze = true;
       if (typeof state.notif.alertWind !== 'boolean') state.notif.alertWind = true;
-      if (typeof state.notif.alertWarm !== 'boolean') state.notif.alertWarm = true;
-      state.notif.enabled = state.notif.enabled === true;
-      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(state.notif.morning || '')) state.notif.morning = '08:00';
-      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(state.notif.evening || '')) state.notif.evening = '19:30';
     } catch (_) {}
 
     function savePrefs() {
@@ -4321,28 +4310,10 @@
           boilerType: state.boilerType,
           acType: state.acType,
           selectedBotasCityKey: state.selectedBotasCityKey,
-          tariffMode: state.tariffMode,
-          customLimit: state.customLimit,
-          customRetailPrice: state.customRetailPrice,
         }));
       } catch (_) {}
     }
 
-    const MANUAL_LOCATION_KEY = 'hk_manual_location_v1';
-    function getManualLocation() {
-      try {
-        const v = JSON.parse(localStorage.getItem(MANUAL_LOCATION_KEY) || 'null');
-        if (v && BOTAS_CITIES[v.cityKey] && Number.isFinite(v.lat) && Number.isFinite(v.lon) &&
-            Math.abs(v.lat) <= 90 && Math.abs(v.lon) <= 180 && typeof v.label === 'string' && v.label.trim()) return v;
-      } catch (_) {}
-      return null;
-    }
-    function setManualLocation(cityKey, lat, lon, label) {
-      try { localStorage.setItem(MANUAL_LOCATION_KEY, JSON.stringify({ cityKey, lat, lon, label, savedAt: Date.now() })); } catch (_) {}
-    }
-    function clearManualLocation() {
-      try { localStorage.removeItem(MANUAL_LOCATION_KEY); } catch (_) {}
-    }
     function fmtNum(n, dec = 0) {
       return Number(n).toLocaleString('tr-TR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
     }
@@ -4819,7 +4790,7 @@
     function computeBotas(temp, kombiRoom, kombiWater) {
       const now = new Date();
       const monthIdx = now.getMonth();
-      const daysInMonth = new Date(now.getFullYear(), monthIdx + 1, 0).getDate();
+      const daysInMonth = MONTH_DAYS[monthIdx];
       const cityKey = BOTAS_CITIES[state.selectedBotasCityKey] ? state.selectedBotasCityKey : 'ankara';
       const cityObj = BOTAS_CITIES[cityKey];
       const tableLimit = cityObj.months[monthIdx] ?? 300;
@@ -5286,18 +5257,7 @@
     function loadMeter() {
       try {
         const raw = localStorage.getItem('havakonfor_meter');
-        if (raw) {
-          const m = JSON.parse(raw);
-          if (m && typeof m === 'object' && !(m.prev === 1240 && m.curr === 1324)) {
-            const cleanNum = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) || Number(v) < 0) ? '' : Number(v);
-            return {
-              lastDate: /^\d{4}-\d{2}-\d{2}$/.test(m.lastDate || '') ? m.lastDate : '',
-              prev: cleanNum(m.prev), curr: cleanNum(m.curr),
-              kombi: Number.isFinite(Number(m.kombi)) && Number(m.kombi) >= 30 && Number(m.kombi) <= 80 ? Number(m.kombi) : '',
-              kFactor: Number.isFinite(Number(m.kFactor)) && Number(m.kFactor) >= 0.7 && Number(m.kFactor) <= 1.3 ? Number(m.kFactor) : '',
-            };
-          }
-        }
+        if (raw) { const m = JSON.parse(raw); if (!(m.prev === 1240 && m.curr === 1324)) return m; }
       } catch (_) {}
       return { lastDate: '', prev: '', curr: '' };
     }
@@ -5333,7 +5293,7 @@
       if (!$('meterLastDate') || !$('meterBoiler')) return;
       const m = state.meter;
       const water = Number(m.kombi) || 50;
-      [['meterLastDate', m.lastDate], ['meterPrevVal', m.prev], ['meterCurrVal', m.curr], ['meterKombi', water], ['meterKFactor', m.kFactor ?? '']]
+      [['meterLastDate', m.lastDate], ['meterPrevVal', m.prev], ['meterCurrVal', m.curr], ['meterKombi', water]]
         .forEach(([id, v]) => { if (document.activeElement !== $(id)) $(id).value = v ?? ''; });
       $('meterBoiler').value = state.boilerType;
       if ($('boilerTypeSelect')) $('boilerTypeSelect').value = state.boilerType;
@@ -5385,15 +5345,13 @@
       const heatRest = (rate - base) * (cycle - elapsed) * weather;
       const rest = base * (cycle - elapsed) + heatRest;
       const total = used + rest;
-      if (state.customLimit > 0) {
-        limit = state.customLimit * cycle / 30;
-      } else {
+      if (!(state.customLimit > 0)) {
         let share = 0;
         for (let i = 1; i <= cycle; i++) {
           const d = new Date(start); d.setDate(d.getDate() + i);
           share += (info.months[d.getMonth()] ?? 300) / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
         }
-        limit = share;
+        limit = share * 30 / cycle;
       }
       const price = (m3) => m3 * kf * (m3 * kf > limit ? k2 : k1);
       const bill = price(total);
@@ -5436,12 +5394,9 @@
 
     // --- CITY DIRECTORY (81 İL) ---
     function renderCityList(query = '') {
-      const normSearch = (v) => String(v || '').toLocaleLowerCase('tr')
-        .replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c')
-        .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
-      const q = normSearch(query);
+      const q = query.trim().toLocaleLowerCase('tr');
       const monthIdx = new Date().getMonth();
-      const filtered = ALL_81_LIST.filter((c) => !q || normSearch(c.name).includes(q) || normSearch(c.company).includes(q));
+      const filtered = ALL_81_LIST.filter((c) => !q || c.name.toLocaleLowerCase('tr').includes(q) || c.company.toLocaleLowerCase('tr').includes(q));
       const box = document.getElementById('cityListContainer');
       if (!filtered.length) {
         box.innerHTML = q.length >= 3 ? '' : `<div class="col-span-full text-center text-xs text-muted-hk py-8">Eşleşen il bulunamadı.</div>`;
@@ -5558,14 +5513,10 @@
     async function selectCity(cityKey) {
       const info = BOTAS_CITIES[cityKey];
       if (!info) return;
-      const provinceChanged = state.selectedBotasCityKey !== cityKey;
       state.selectedBotasCityKey = cityKey;
-      setManualLocation(cityKey, info.lat, info.lon, info.name);
-      if (provinceChanged) {
-        state.customLimit = null;
-        state.customRetailPrice = null;
-        document.getElementById('botasCustomLimit').value = '';
-      }
+      state.customLimit = null;
+      state.customRetailPrice = null;
+      document.getElementById('botasCustomLimit').value = '';
       state.selectedDayIndex = 0;
       state.weather.locationName = info.name;
       state.activeLat = info.lat;
@@ -6859,7 +6810,7 @@
           if (!time || time.length !== 5) continue;
           const [h,m] = time.split(':').map(Number);
           const due = h*60+m, key = date+'_'+time;
-          if (!Number.isFinite(due) || minute < due || minute-due > 180 || sent[key]) continue;
+          if (!Number.isFinite(due) || minute < due || minute-due > 5 || sent[key]) continue;
           if (await sendSystemNotif('Hava durumu - Günlük öneri', false)) {
             sent[key] = Date.now();
             try {
@@ -6877,14 +6828,13 @@
         if (state.notif.alertPrecip !== false && all?.times?.length && all?.currentHour) {
           const pKey = date + '_alert_precip';
           if (!sent[pKey]) {
-            const foundIdx = all.times.findIndex(t => t === all.currentHour);
-            const startIdx = foundIdx >= 0 ? foundIdx : 0;
-            for (let i = startIdx; i < Math.min(startIdx + 4, all.times.length); i++) {
+            const startIdx = Math.max(0, all.times.findIndex(t => t === all.currentHour));
+            for (let i = startIdx; i < Math.min(startIdx + 3, all.times.length); i++) {
               const prob = Number(all.probabilities?.[i] ?? all.precips?.[i] ?? 0);
               const code = Number(all.codes?.[i] ?? 0);
               const isSnow = [71,73,75,77,85,86].includes(code);
               const isRain = [51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(code);
-              if (prob >= 50 && (isSnow || isRain || prob >= 60)) {
+              if (prob >= 60 && (isSnow || isRain)) {
                 const when = i === startIdx ? 'şimdi' : all.times[i].slice(11,16) + ' civarı';
                 const kind = isSnow ? 'Kar yağışı' : 'Yağmur';
                 if (await sendSystemNotif(`${kind} Uyarısı · ${loc}`, false, `${loc}: ${when} ${kind.toLocaleLowerCase('tr')} bekleniyor (%${Math.round(prob)}).`)) {
@@ -6913,20 +6863,12 @@
         }
         if (state.notif.alertWind !== false) {
           const wKey = date + '_alert_wind';
-          if (!sent[wKey] && (curWind >= 35 || curGust >= 50)) {
+          if (!sent[wKey] && (curWind >= 40 || curGust >= 60)) {
             const msg = `${loc}: Kuvvetli rüzgâr (${Math.round(curWind)} km/s, hamle ${Math.round(curGust)} km/s).`;
             if (await sendSystemNotif(`Rüzgâr Uyarısı · ${loc}`, false, msg)) {
               sent[wKey] = Date.now();
               try { localStorage.setItem('hk_daily_notif_sent_v1', JSON.stringify(sent)); } catch (_) {}
             }
-          }
-        }
-        if (state.notif.alertWarm !== false && Number.isFinite(curTemp) && curTemp > 19) {
-          const warmKey = date + '_alert_warm';
-          if (!sent[warmKey] && await sendSystemNotif(`Kombi Hatırlatması · ${loc}`, false,
-              `${loc}: Hava ${Math.round(curTemp)}°C. Petek modunu kapatabilirsin.`)) {
-            sent[warmKey] = Date.now();
-            try { localStorage.setItem('hk_daily_notif_sent_v1', JSON.stringify(sent)); } catch (_) {}
           }
         }
       } finally { dailyNotificationBusy = false; }
@@ -6967,20 +6909,13 @@
 
     async function fetchWeatherByCoords(lat, lon, label, provinceKey) {
       if (typeof fetchAirQuality === 'function') fetchAirQuality(lat, lon);
-      // Etiket "İl / İlçe · Mahalle" veya "İlçe, İl" biçimindeyse ili oradan al
-      if (!provinceKey && String(label || '').includes(' / ')) provinceKey = provinceKeyByName(String(label).split(' / ')[0].trim());
-      if (!provinceKey && String(label || '').includes(', ')) provinceKey = provinceKeyByName(String(label).split(', ').pop().trim());
+      // Etiket "İlçe / İl" biçimindeyse ili oradan al; yoksa en yakın il merkezi
+      if (!provinceKey && String(label || '').includes(' / ')) provinceKey = provinceKeyByName(String(label).split(' / ').pop().trim());
       const nearestKey = (provinceKey && BOTAS_CITIES[provinceKey]) ? provinceKey : findNearestProvinceKey(lat, lon);
-      const provinceChanged = state.selectedBotasCityKey !== nearestKey;
       state.selectedBotasCityKey = nearestKey;
-      if (provinceChanged) {
-        state.customLimit = null;
-        state.customRetailPrice = null;
-        document.getElementById('botasCustomLimit').value = '';
-      } else {
-        const limitInput = document.getElementById('botasCustomLimit');
-        if (limitInput && document.activeElement !== limitInput) limitInput.value = state.customLimit > 0 ? String(state.customLimit) : '';
-      }
+      state.customLimit = null;
+      state.customRetailPrice = null;
+      document.getElementById('botasCustomLimit').value = '';
       state.selectedDayIndex = 0;
       state.weather.locationName = label || BOTAS_CITIES[nearestKey].name;
       state.activeLat = lat;
@@ -7133,7 +7068,6 @@
     }
 
     async function reverseGeocodeDistrictProvince(lat, lon) {
-      let labelNoHood = '';
       // 1. Primary: OpenStreetMap Nominatim (returns accurate Turkish ilçe & il)
       try {
         const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=tr`);
@@ -7145,7 +7079,7 @@
           const hood = a.neighbourhood || a.suburb || a.quarter || a.borough || a.hamlet || a.village || a.residential || a.city_block || a.allotments || '';
           const formatted = formatDistrictProvince(district, province, hood);
           if (formatted && formatted.includes(' · ')) return formatted;
-          if (formatted) labelNoHood = formatted;
+          if (formatted) window._locLabelNoHood = formatted;
         }
       } catch (_) {}
 
@@ -7162,12 +7096,20 @@
           const bdcHood = hoodObj?.name || (d.locality && d.locality.toLocaleLowerCase('tr') !== district.toLocaleLowerCase('tr') && d.locality.toLocaleLowerCase('tr') !== province.toLocaleLowerCase('tr') ? d.locality : '');
           const formatted = formatDistrictProvince(district, province, bdcHood);
           if (formatted && formatted.includes(' · ')) return formatted;
-          if (formatted && !labelNoHood) labelNoHood = formatted;
+          if (formatted && !window._locLabelNoHood) window._locLabelNoHood = formatted;
         }
       } catch (_) {}
 
-      // GPS koordinatı için IP şehri kullanılmaz; yanlış il göstermektense boş dönülür.
-      return labelNoHood || '';
+      // 3. Final fallback: IP city/region
+      try {
+        const r = await fetch('https://get.geojs.io/v1/ip/geo.json');
+        if (r.ok) {
+          const g = await r.json();
+          const formatted = formatDistrictProvince(g.city, g.region);
+          if (formatted) return formatted;
+        }
+      } catch (_) {}
+      return window._locLabelNoHood || '';
     }
 
     let autoLocateInFlight = false;
@@ -7175,7 +7117,6 @@
 
     function autoLocateUser(options) {
       const isAuto = !!(options && options.isAuto);
-      if (isAuto && getManualLocation()) return;
       if (autoLocateInFlight) return;
       if (isAuto && Date.now() - lastAutoLocateAttempt < 15000) return;
       autoLocateInFlight = true;
@@ -7188,9 +7129,8 @@
         const prevLimit = state.customLimit;
         const prevRetailPrice = state.customRetailPrice;
         const nearestKey = findNearestProvinceKey(lat, lon);
-        const keepCustomTariff = nearestKey === prevCityKey;
-        if (!isAuto) clearManualLocation();
-        const req = fetchWeatherByCoords(lat, lon, label, nearestKey);
+        const keepCustomTariff = isAuto && nearestKey === prevCityKey;
+        const req = fetchWeatherByCoords(lat, lon, label);
         if (keepCustomTariff) {
           state.customLimit = prevLimit;
           state.customRetailPrice = prevRetailPrice;
@@ -7204,10 +7144,22 @@
         }
       };
 
-      const gpsFailed = () => {
-        setLocateStatus(isAuto ? '' : 'GPS konumu alınamadı. Konum iznini kontrol et veya şehir seç.', !isAuto);
-        if (isAuto && typeof updateWeatherFreshness === 'function') updateWeatherFreshness();
-        finish();
+      const ipFallback = async () => {
+        try {
+          const r = await fetch('https://get.geojs.io/v1/ip/geo.json');
+          if (!r.ok) throw new Error();
+          const g = await r.json();
+          const lat = Number(g.latitude), lon = Number(g.longitude);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error();
+          const geoLabel = await reverseGeocodeDistrictProvince(lat, lon);
+          const label = geoLabel || formatDistrictProvince(g.city, g.region) || 'Konumunuz';
+          await applyLocatedWeather(lat, lon, label);
+        } catch (_) {
+          setLocateStatus(isAuto ? '' : 'Konum alınamadı.', !isAuto);
+          if (isAuto && typeof updateWeatherFreshness === 'function') updateWeatherFreshness();
+        } finally {
+          finish();
+        }
       };
 
       if (navigator.geolocation) {
@@ -7223,11 +7175,11 @@
               finish();
             }
           },
-          gpsFailed,
-          { enableHighAccuracy: true, maximumAge: 60000, timeout: 10000 }
+          ipFallback,
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
         );
       } else {
-        gpsFailed();
+        ipFallback();
       }
     }
 
@@ -7299,9 +7251,7 @@
             if (!r) return;
             const label = (r.admin1 && normPlaceName(r.name) !== normPlaceName(r.admin1))
               ? `${r.name}, ${r.admin1}` : r.name;
-            const districtProvinceKey = provinceKeyByName(r.admin1);
-            if (districtProvinceKey) setManualLocation(districtProvinceKey, r.latitude, r.longitude, label);
-            fetchWeatherByCoords(r.latitude, r.longitude, label, districtProvinceKey);
+            fetchWeatherByCoords(r.latitude, r.longitude, label, provinceKeyByName(r.admin1));
             closeCityModal();
             switchNav('hava');
           });
@@ -7322,12 +7272,11 @@
     document.getElementById('insulationSelect').addEventListener('change', (e) => { state.insulation = e.target.value; savePrefs(); renderAll(); });
     document.getElementById('acTypeSelect').addEventListener('change', (e) => { state.acType = e.target.value; savePrefs(); renderAll(); });
 
-    document.getElementById('tariffRetailBtn').addEventListener('click', () => { state.tariffMode = 'retail'; state.customRetailPrice = null; savePrefs(); renderAll(); });
-    document.getElementById('tariffExVatBtn')?.addEventListener('click', () => { state.tariffMode = 'exvat'; state.customRetailPrice = null; savePrefs(); renderAll(); });
-    document.getElementById('tariffWholesaleBtn').addEventListener('click', () => { state.tariffMode = 'wholesale'; savePrefs(); renderAll(); });
-    document.getElementById('botasCustomLimit').addEventListener('input', (e) => { const v = Number(e.target.value); state.customLimit = v > 0 ? v : null; savePrefs(); renderAll(); });
-    document.getElementById('botasCustomPrice').addEventListener('input', (e) => { const v = Number(e.target.value); if (v >= 5 && v <= 60) { state.customRetailPrice = v; state.tariffMode = 'retail'; savePrefs(); renderAll(); } });
-    document.getElementById('botasCustomPrice').addEventListener('change', (e) => { const v = Number(e.target.value); if (!(v >= 5 && v <= 60)) { state.customRetailPrice = null; savePrefs(); renderAll(); } });
+    document.getElementById('tariffRetailBtn').addEventListener('click', () => { state.tariffMode = 'retail'; state.customRetailPrice = null; renderAll(); });
+    document.getElementById('tariffExVatBtn')?.addEventListener('click', () => { state.tariffMode = 'exvat'; state.customRetailPrice = null; renderAll(); });
+    document.getElementById('tariffWholesaleBtn').addEventListener('click', () => { state.tariffMode = 'wholesale'; renderAll(); });
+    document.getElementById('botasCustomLimit').addEventListener('input', (e) => { const v = Number(e.target.value); state.customLimit = v > 0 ? v : null; renderAll(); });
+    document.getElementById('botasCustomPrice').addEventListener('input', (e) => { const v = Number(e.target.value); if (v >= 5 && v <= 60) { state.customRetailPrice = v; state.tariffMode = 'retail'; renderAll(); } });
 
     ['meterKombi'].forEach((id) => document.getElementById(id).addEventListener('input', (e) => { state.meter[id === 'meterKombi' ? 'kombi' : 'billM3'] = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); }));
     document.getElementById('meterLastDate').addEventListener('change', (e) => { state.meter.lastDate = e.target.value; saveMeter(); renderCalc(); });
@@ -7358,9 +7307,7 @@
     document.getElementById('settingsNotifToggle').addEventListener('click', async () => {
       if (state.notif.enabled) {
         state.notif.enabled = false;
-        saveNotif(); localNotifStatus('Günlük bildirimler kapalı.');
-        try { localStorage.setItem('hk_push_ok', '0'); if (pushWorkerUrl) await syncPushSubscription(false, false); } catch (_) {}
-        return;
+        saveNotif(); localNotifStatus('Günlük bildirimler kapalı.'); return;
       }
       if (!('Notification' in window)) {
         localNotifStatus('Bu tarayıcı sistem bildirimini desteklemiyor.'); return;
@@ -7370,10 +7317,9 @@
       state.notif.enabled = permission === 'granted';
       saveNotif();
       localNotifStatus(state.notif.enabled
-        ? 'Bildirimler açıldı, sunucuyla senkronize ediliyor...'
+        ? 'Uygulama açıkken seçilen saatlerde kontrol edilir. Kapalıyken sunucu zamanlaması gerekir.'
         : 'Bildirim izni verilmedi.');
       if (state.notif.enabled) checkDailyNotifications();
-      try { if (pushWorkerUrl) await syncPushSubscription(state.notif.enabled, false); } catch (_) {}
     });
     document.getElementById('notifMorningInput').addEventListener('change', (e) => { state.notif.morning = e.target.value; saveNotif(); });
     document.getElementById('notifEveningInput').addEventListener('change', (e) => { state.notif.evening = e.target.value; saveNotif(); });
@@ -7392,27 +7338,20 @@
     state.sunset = initSun.set;
     applyTheme();
     updateNotifUI();
-    if (state.customLimit > 0) document.getElementById('botasCustomLimit').value = String(state.customLimit);
     renderAll();
     startSkyAnimation();
     setInterval(syncWeatherBackdrop, 60000);
     // Refresh live weather automatically on startup
-    const manualLocation = getManualLocation();
     const savedWeatherLocation = Object.values(readWeatherCache())
       .filter(x => x && x.cityKey === state.selectedBotasCityKey && Number.isFinite(x.lat) && Number.isFinite(x.lon) && x.weather?.locationName)
       .sort((a, b) => b.savedAt - a.savedAt)[0];
-    if (manualLocation) {
-      state.selectedBotasCityKey = manualLocation.cityKey;
-      fetchWeatherByCoords(manualLocation.lat, manualLocation.lon, manualLocation.label, manualLocation.cityKey);
-    } else if (savedWeatherLocation) {
+    if (savedWeatherLocation) {
       fetchWeatherByCoords(savedWeatherLocation.lat, savedWeatherLocation.lon, savedWeatherLocation.weather.locationName);
     } else {
-      // İlk açılışta selectCity manuel kilit koymasın diye doğrudan hava çekilir
-      const initInfo = BOTAS_CITIES[state.selectedBotasCityKey] || BOTAS_CITIES.ankara;
-      fetchWeatherByCoords(initInfo.lat, initInfo.lon, initInfo.name, state.selectedBotasCityKey);
+      selectCity(state.selectedBotasCityKey);
     }
-    // Elle şehir seçildiyse otomatik konum onu ezmez
-    if (!manualLocation) autoLocateUser({ isAuto: true });
+    // Automatically detect current location and refresh weather on every app entry
+    autoLocateUser({ isAuto: true });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') autoLocateUser({ isAuto: true });
     });
@@ -7462,27 +7401,11 @@
           alertWind: state.notif.alertWind !== false,
           alertWarm: state.notif.alertWarm !== false,
         };
-        (reg.active || reg.waiting || reg.installing || navigator.serviceWorker.controller)?.postMessage({ type: 'SAVE_PUSH_PREFS', prefs });
+        reg.active?.postMessage({ type: 'SAVE_PUSH_PREFS', prefs });
       } catch (_) {}
     }
 
-    let pushSyncInFlight = null;
-    let pushSyncQueued = null;
     async function syncPushSubscription(showFeedback = false, allowPrompt = false) {
-      if (pushSyncInFlight) {
-        pushSyncQueued = { showFeedback: showFeedback || pushSyncQueued?.showFeedback, allowPrompt };
-        return pushSyncInFlight;
-      }
-      pushSyncInFlight = syncPushSubscriptionNow(showFeedback, allowPrompt).finally(async () => {
-        pushSyncInFlight = null;
-        if (pushSyncQueued) {
-          const q = pushSyncQueued; pushSyncQueued = null;
-          await syncPushSubscription(q.showFeedback, q.allowPrompt);
-        }
-      });
-      return pushSyncInFlight;
-    }
-    async function syncPushSubscriptionNow(showFeedback = false, allowPrompt = false) {
       if (!pushWorkerUrl) {
         if (showFeedback) setPushStatus('Lütfen önce Cloudflare Worker adresini girin.', true);
         return false;
@@ -7497,12 +7420,10 @@
           perm = await Notification.requestPermission();
         }
         if (perm !== 'granted') {
-          try { localStorage.setItem('hk_push_ok', '0'); } catch (_) {}
           if (showFeedback) setPushStatus('Bildirim izni verilmedi. Telefon ayarlarından izin verin.', true);
           return false;
         }
-        const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
-        reg.update().catch(() => {});
+        const reg = await navigator.serviceWorker.register('./sw.js');
         await navigator.serviceWorker.ready;
         await syncPrefsToSW();
         let activeVapidKey = VAPID_PUBLIC_KEY;
@@ -7514,19 +7435,10 @@
           }
         } catch (_) {}
         let sub = await reg.pushManager.getSubscription();
-        const wantedKey = urlBase64ToUint8Array(activeVapidKey);
-        const existingKey = sub?.options?.applicationServerKey
-          ? new Uint8Array(sub.options.applicationServerKey) : null;
-        const keyMatches = existingKey && existingKey.length === wantedKey.length &&
-          existingKey.every((v, i) => v === wantedKey[i]);
-        if (sub && !keyMatches) {
-          await sub.unsubscribe().catch(() => false);
-          sub = null;
-        }
         if (!sub) {
           sub = await reg.pushManager.subscribe({
             userVisibleOnly: true,
-            applicationServerKey: wantedKey,
+            applicationServerKey: urlBase64ToUint8Array(activeVapidKey),
           });
         }
         const info = BOTAS_CITIES[state.selectedBotasCityKey] || BOTAS_CITIES.ankara;
@@ -7569,7 +7481,7 @@
     }
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => { reg.update().catch(() => {}); return syncPrefsToSW(); }).catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then(() => syncPrefsToSW()).catch(() => {});
     }
 
     // Bind smart weather alert toggles (auto-save & sync)
@@ -7587,27 +7499,24 @@
         if (pushWorkerUrl && state.notif.enabled) syncPushSubscription(true);
       });
     });
+    document.getElementById('settingsNotifToggle')?.addEventListener('click', () => {
+      if (pushWorkerUrl) setTimeout(() => syncPushSubscription(state.notif.enabled, state.notif.enabled), 150);
+    });
     document.getElementById('notifSendNowBtn')?.addEventListener('click', async () => {
-      if (!pushWorkerUrl || !('serviceWorker' in navigator)) {
-        setPushStatus('Önce bildirimleri açıp sunucu adresini kontrol et.', true); return;
-      }
-      try {
-        if (!state.notif.enabled) { setPushStatus('Önce bildirimleri aç.', true); return; }
-        const synced = await syncPushSubscription(false, true);
-        if (!synced) { setPushStatus('Abonelik senkronize edilemedi, izinleri kontrol et.', true); return; }
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.getSubscription();
-        if (!sub) { setPushStatus('Push aboneliği bulunamadı.', true); return; }
-        await syncPrefsToSW();
-        const r = await fetch(`${pushWorkerUrl}/test`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ subscription: sub.toJSON() }),
-        });
-        if (r.ok) setPushStatus('Test push bildirimi sunucudan gönderildi!');
-        else setPushStatus('Test gönderilemedi (sunucu: ' + r.status + ').', true);
-      } catch (err) {
-        setPushStatus('Test gönderilemedi' + (err?.message ? ' (' + err.message + ')' : '') + '.', true);
+      if (pushWorkerUrl && 'serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            await syncPrefsToSW();
+            const r = await fetch(`${pushWorkerUrl}/test`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ subscription: sub.toJSON() }),
+            });
+            if (r.ok) setPushStatus('Test push bildirimi sunucudan gönderildi!');
+          }
+        } catch (_) {}
       }
     });
 
@@ -7623,17 +7532,14 @@
     window._appTempUnit = localStorage.getItem(UNIT_KEY) === 'F' ? 'F' : 'C';
     window._comfortMode = ['home', 'away', 'sleep'].includes(localStorage.getItem(MODE_KEY)) ? localStorage.getItem(MODE_KEY) : 'home';
 
-    function cleanFavCities(arr) {
-      if (!Array.isArray(arr)) return [];
-      return [...new Set(arr.filter(k => typeof k === 'string' && BOTAS_CITIES[k]))].slice(0, 5);
-    }
     function getFavCities() {
       try {
-        return cleanFavCities(JSON.parse(localStorage.getItem(FAV_KEY || 'hk_fav_cities_v1') || '[]'));
+        const arr = JSON.parse(localStorage.getItem(FAV_KEY || 'hk_fav_cities_v1') || '[]');
+        return Array.isArray(arr) ? arr.filter(k => typeof k === 'string') : [];
       } catch (_) { return []; }
     }
     function setFavCities(arr) {
-      try { localStorage.setItem(FAV_KEY || 'hk_fav_cities_v1', JSON.stringify(cleanFavCities(arr))); } catch (_) {}
+      try { localStorage.setItem(FAV_KEY || 'hk_fav_cities_v1', JSON.stringify(arr.slice(0, 5))); } catch (_) {}
     }
     function renderFavCities() {
       const strip = document.getElementById('favCitiesStrip');
@@ -7668,12 +7574,7 @@
       const favs = getFavCities();
       const idx = favs.indexOf(curKey);
       if (idx >= 0) favs.splice(idx, 1);
-      else if (favs.length >= 5) {
-        const btn = document.getElementById('heroFavBtn');
-        if (btn) btn.title = 'Favoriler dolu (en fazla 5). Önce birini çıkar.';
-        if (typeof setLocateStatus === 'function') setLocateStatus('Favoriler dolu (en fazla 5). Önce bir favoriyi çıkar.', true);
-        return;
-      } else favs.unshift(curKey);
+      else favs.unshift(curKey);
       setFavCities(favs);
       renderFavCities();
     });
@@ -7900,34 +7801,16 @@
     syncUnitUI();
 
     // Aylık Fatura Geçmişi & Kıyas Grafiği (Birleşik Kayıt + KPI + Kademe-1 Çizgisi + 6A/12A/Tümü)
-    function cleanBillHistory(arr) {
-      if (!Array.isArray(arr)) return [];
-      const byYm = new Map();
-      for (const x of arr) {
-        if (!x || typeof x !== 'object') continue;
-        const ym = String(x.ym || '');
-        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) continue;
-        const m3 = Number(x.m3), bill = Number(x.bill);
-        if (!Number.isFinite(m3) || !Number.isFinite(bill) || m3 < 0 || bill < 0 || (m3 === 0 && bill === 0)) continue;
-        const kind = x.kind === 'actual' ? 'actual' : 'estimate';
-        const months = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
-        const label = typeof x.label === 'string' && x.label.trim() && x.label.length <= 20
-          ? x.label.trim() : `${months[Number(ym.slice(5, 7)) - 1]} ${ym.slice(2, 4)}`;
-        const dateStr = /^\d{2}\.\d{2}\.\d{4}$/.test(x.dateStr || '') ? x.dateStr : '';
-        const item = { ym, label, dateStr, m3, bill, kind, ...(x.estMode ? { estMode: String(x.estMode) } : {}) };
-        const prev = byYm.get(ym);
-        if (!prev || (prev.kind !== 'actual' && kind === 'actual')) byYm.set(ym, item);
-      }
-      return [...byYm.values()].sort((a, b) => b.ym.localeCompare(a.ym)).slice(0, 24);
-    }
     function getBillHistory() {
       try {
-        return cleanBillHistory(JSON.parse(localStorage.getItem(BILL_HIST_KEY || 'hk_bill_history_v1') || '[]'));
+        const arr = JSON.parse(localStorage.getItem(BILL_HIST_KEY || 'hk_bill_history_v1') || '[]');
+        return Array.isArray(arr) ? arr : [];
       } catch (_) { return []; }
     }
     function saveBillHistory(arr) {
       try {
-        localStorage.setItem(BILL_HIST_KEY || 'hk_bill_history_v1', JSON.stringify(cleanBillHistory(arr)));
+        const sorted = arr.slice().sort((a, b) => (b.ym || '').localeCompare(a.ym || '')).slice(0, 24);
+        localStorage.setItem(BILL_HIST_KEY || 'hk_bill_history_v1', JSON.stringify(sorted));
       } catch (_) {}
     }
     window._billChartInstance = window._billChartInstance || null;
@@ -8243,7 +8126,7 @@
         return `<div class="rounded-2xl px-3 py-2 flex items-center justify-between gap-2" style="background:${isActual ? 'var(--glass-bg-soft)' : 'rgba(245,158,11,.12)'};border:${isActual ? '1px solid var(--glass-border)' : '2px dashed #f59e0b'};">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[11px] font-bold text-main">${String(item.label).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</span>
+              <span class="text-[11px] font-bold text-main">${item.label}</span>
               ${kindBadge}
               ${deltaHtml}
             </div>
@@ -8348,7 +8231,13 @@
         }
         return;
       }
-      const d = new Date();
+      // Kayıt ayı: beklenen okuma tarihi (ilk okuma + 30 gün; geçtiyse bugün)
+      let d = new Date();
+      if (state.meter.lastDate) {
+        const next = new Date(state.meter.lastDate + 'T12:00:00');
+        next.setDate(next.getDate() + 30);
+        if (next > d) d = next;
+      }
       const months = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
       const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       const label = `${months[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`;
