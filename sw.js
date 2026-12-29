@@ -9,26 +9,6 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-// İnternet varsa güncelini al, yoksa kayıtlı kopyayı göster
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  const url = new URL(req.url);
-  const isAsset = url.origin === self.location.origin || ['script', 'style', 'font'].includes(req.destination);
-  if (req.method !== 'GET' || !isAsset) return;
-  event.respondWith((async () => {
-    const cache = await caches.open('hk-app-v1');
-    try {
-      const res = await fetch(req);
-      if (res.ok || res.type === 'opaque') await cache.put(req, res.clone()).catch(() => {});
-      return res;
-    } catch (err) {
-      const hit = await cache.match(req);
-      if (hit) return hit;
-      throw err;
-    }
-  })());
-});
-
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SAVE_PUSH_PREFS' && event.data.prefs) {
     event.waitUntil(
@@ -209,17 +189,9 @@ self.addEventListener('push', (event) => {
         const d = await r.json();
         const t = Math.round(d.current?.temperature_2m ?? 0);
         const cond = weatherLabelFromCode(d.current?.weather_code);
-        const w = estimateKombiWater(t, prefs.boilerType, prefs.insulation,
-          (d.current?.wind_speed_10m >= 25 || d.current?.wind_gusts_10m >= 40) ? 2 : 0);
+        const _gust = Number(d.current?.wind_gusts_10m ?? 0), _wind = Number(d.current?.wind_speed_10m ?? 0); const w = estimateKombiWater(t, prefs.boilerType, prefs.insulation, ((_wind >= 25 || _gust >= 40 || _wind >= 30) ? 2 : 0));
         const kombiText = w === 0 ? 'Kombi: Kapalı' : `Kombi: ${w}°C`;
-        let alert = detectImportantAlert(d, prefs);
-        // Isınma hatırlatması yalnızca bir kez; hava 14°C altına inince yeniden kurulur
-        const cache = await caches.open(PREFS_CACHE);
-        if (t <= 14) await cache.delete('/__hk_warm__');
-        if (alert?.tag === 'hk-alert-warm') {
-          if (prefs.alertWarm === false || await cache.match('/__hk_warm__')) alert = null;
-          else await cache.put('/__hk_warm__', new Response('1'));
-        }
+        const alert = detectImportantAlert(d, prefs);
         const yDiff = getYesterdayDiffText(d.daily);
 
         if (alert) {
@@ -253,4 +225,16 @@ self.addEventListener('notificationclick', (event) => {
     }
     if (self.clients.openWindow) return self.clients.openWindow('./');
   })());
+});
+const APP_CACHE = 'hk-app-cache-v1';
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || url.pathname === PREFS_URL) return;
+  event.respondWith(caches.open(APP_CACHE).then(async (cache) => {
+    const cached = await cache.match(req, { ignoreSearch: true });
+    const network = fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => cached);
+    return cached || network;
+  }));
 });

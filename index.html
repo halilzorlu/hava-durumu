@@ -1023,9 +1023,9 @@
       white-space: nowrap; color: #d6e5f5 !important;
     }
     html[data-theme="light"] .forecast-date { color: #334155 !important; }
+    .bottom-nav, .bottom-nav .nav-btn, [data-enerji-sub] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
     body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-      .bottom-nav, .bottom-nav .nav-btn, [data-enerji-sub] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   </style>
 
   <style id="weather-synced-background">
@@ -3852,6 +3852,21 @@
                 <input id="meterCurrVal" type="number" min="0" step="1" placeholder="ör. 1365" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm font-semibold tabular-nums" />
               </label>
             </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="block min-w-0">
+                <span class="text-[11px] font-semibold text-main block mb-0.5">4. Kombiyi kaç derecede yakıyorsun?</span>
+                <span id="meterRecWater" class="text-[9.5px] block mb-1" style="color:#fcd34d;">Önerilen: —</span>
+                <input id="meterUserWater" type="number" min="0" max="80" step="1" placeholder="ör. 50" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm font-semibold tabular-nums" />
+              </label>
+              <label class="block min-w-0">
+                <span class="text-[11px] font-semibold text-main block mb-0.5">5. Son fatura tutarı (TL)</span>
+                <span class="text-[9.5px] text-muted-hk block mb-1">İsteğe bağlı, karşılaştırma için</span>
+                <input id="meterLastAmount" type="number" min="0" step="0.01" placeholder="ör. 2845" class="hk-input w-full min-w-0 px-3 py-2.5 text-sm font-semibold tabular-nums" />
+              </label>
+            </div>
+            <button id="billPhotoBtn" type="button" class="w-full rounded-2xl py-2.5 px-3 text-xs font-bold text-white" style="background:linear-gradient(135deg,#7c3aed,#5b21b6);">Faturanın Fotoğrafından Oku</button>
+            <input id="billPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            <p id="billPhotoFeedback" class="hidden text-[11px] font-semibold text-center" style="color:#fcd34d;"></p>
             <details class="rounded-xl px-3 py-1.5 text-[11px]" style="background:var(--glass-bg-soft);border:1px solid var(--glass-border);">
               <summary class="cursor-pointer font-semibold text-muted-hk select-none">İleri ayarlar (K Faktörü · genelde dokunmayın)</summary>
               <div class="pt-2 pb-1 space-y-1.5">
@@ -4109,10 +4124,10 @@
             </div>
             <div class="flex items-center justify-between gap-2">
               <div>
-                <p class="text-xs font-semibold text-main">Kombiyi Kapatma</p>
-                <p class="text-[10px] text-muted-hk">Havalar ısındığında bir kez hatırlatır</p>
+                <p class="text-xs font-semibold text-main">Isınınca Kombi Hatırlatması</p>
+                <p class="text-[10px] text-muted-hk">Hava 19°C üstüne çıkınca bir kez hatırlatır</p>
               </div>
-              <button id="alertWarmToggle" type="button" class="switch-track on shrink-0" role="switch" aria-checked="true" aria-label="Kombiyi Kapatma Hatırlatması">
+              <button id="alertWarmToggle" type="button" class="switch-track on shrink-0" role="switch" aria-checked="true" aria-label="Isınınca Kombi Hatırlatması">
                 <span class="switch-thumb"></span>
               </button>
             </div>
@@ -4313,7 +4328,6 @@
       weatherSavedAt = Date.now();
       weatherLoading = false;
       weatherFailed = false;
-      setTimeout(() => { try { if (pushWorkerUrl && state.notif.enabled) syncPushSubscription(false); } catch (_) {} }, 500);
       try {
         const cache = readWeatherCache();
         cache[key] = { weather: state.weather, sunrise: state.sunrise, sunset: state.sunset, savedAt: weatherSavedAt, lat, lon, cityKey: state.selectedBotasCityKey };
@@ -4345,7 +4359,7 @@
       if (sn) Object.assign(state.notif, JSON.parse(sn));
       if (typeof state.notif.alertPrecip !== 'boolean') state.notif.alertPrecip = true;
       if (typeof state.notif.alertFreeze !== 'boolean') state.notif.alertFreeze = true;
-      if (typeof state.notif.alertWind !== 'boolean') state.notif.alertWind = true;
+      if (typeof state.notif.alertWind !== 'boolean') state.notif.alertWind = true; if (typeof state.notif.alertWarm !== 'boolean') state.notif.alertWarm = true;
     } catch (_) {}
 
     function savePrefs() {
@@ -4833,7 +4847,7 @@
       return {...base,...energyNotes,energyContext,energyNotes};
     }
 
-    function computeBotas(temp, kombiRoom, kombiWater) {
+    function computeBotas(temp, kombiRoom, kombiWater) { const _d7 = (state.weather?.daily || []).slice(0, 7).filter(d => Number.isFinite(d?.min) && Number.isFinite(d?.max)); if (_d7.length >= 3) temp = _d7.reduce((s, d) => s + (d.min + d.max) / 2, 0) / _d7.length; if (Number(state.meter?.userWater) > 0) kombiWater = Number(state.meter.userWater);
       const now = new Date();
       const monthIdx = now.getMonth();
       const daysInMonth = MONTH_DAYS[monthIdx];
@@ -5303,7 +5317,7 @@
     function loadMeter() {
       try {
         const raw = localStorage.getItem('havakonfor_meter');
-        if (raw) { const m = JSON.parse(raw); if (!(m.prev === 1240 && m.curr === 1324)) return m; }
+        if (raw) return JSON.parse(raw);
       } catch (_) {}
       return { lastDate: '', prev: '', curr: '' };
     }
@@ -5338,7 +5352,7 @@
       const used = Number.isFinite(prev) && Number.isFinite(curr) && curr >= prev ? (curr - prev) : 0;
 
       const startDt = state.meter.lastDate ? new Date(state.meter.lastDate + 'T12:00:00') : new Date(now.getFullYear(), monthIdx, 1);
-      const elapsedDays = Math.max(1, Math.round((now - startDt) / 86400000));
+      const elapsedDays = Math.max(1, Math.round((now - startDt) / 86400000)); let _dw = document.getElementById('meterDateWarn'); if (!_dw) { _dw = document.createElement('p'); _dw.id = 'meterDateWarn'; _dw.className = 'text-[10px] font-semibold'; _dw.style.color = '#fcd34d'; dateEl.insertAdjacentElement('afterend', _dw); } _dw.textContent = (state.meter.lastDate && elapsedDays > 60) ? 'Tarih eski, tahmin sapabilir.' : '';
       const remainDays = Math.max(0, daysInMonth - elapsedDays);
 
       const defaultK = PROVINCE_K_FACTOR[state.selectedBotasCityKey] ?? 1.0;
@@ -5350,7 +5364,21 @@
       const usedKwh = Math.round(usedSm3 * 10.64);
 
       const dailyAvg = used / elapsedDays;
-      const projM3 = Math.round(dailyAvg * daysInMonth);
+      const _uw = Number(state.meter.userWater) > 0 ? Number(state.meter.userWater) : null;
+      const _recEl = document.getElementById('meterRecWater');
+      try { const _r = computeRecommendations(state.weather?.current?.temp ?? 5); if (_recEl) _recEl.textContent = 'Önerilen: ' + (_r.kombiWater === 0 ? 'Kapalı' : _r.kombiWater + '°C') + (_uw ? ' · sen ' + _uw + '°C yakıyorsun' : ''); } catch (_) {}
+      const _uwEl = document.getElementById('meterUserWater'); if (_uwEl && document.activeElement !== _uwEl) _uwEl.value = state.meter.userWater ?? '';
+      const _laEl = document.getElementById('meterLastAmount'); if (_laEl && document.activeElement !== _laEl) _laEl.value = state.meter.lastAmount ?? '';
+      const _insF = state.insulation === 'good' ? 0.76 : state.insulation === 'poor' ? 1.30 : 1.0;
+      const _bF = state.boilerType === 'conventional' ? 1.18 : 1.0;
+      const _wF = _uw ? Math.min(1.25, Math.max(0.80, 1 + (_uw - 55) * 0.012)) : 1;
+      const _modelDay = (t) => Math.max(0.3, (24 + Math.max(0, 19 - t) * 9.8 * _insF * _bF * _wF) / daysInMonth);
+      const _fc = (state.weather?.daily || []).filter(d => Number.isFinite(d?.min) && Number.isFinite(d?.max)).map(d => (d.min + d.max) / 2);
+      const _fcAvg = _fc.length ? _fc.reduce((a,b)=>a+b,0)/_fc.length : 5;
+      const _scale = (used > 0 && elapsedDays >= 3) ? Math.min(2, Math.max(0.5, dailyAvg / _modelDay(_fcAvg))) : 1;
+      const _remain = state.meter.lastDate ? Math.max(0, daysInMonth - elapsedDays) : daysInMonth;
+      let _remainM3 = 0; for (let _i = 0; _i < _remain; _i++) _remainM3 += _modelDay(_fc[_i] ?? _fcAvg) * _scale;
+      const projM3 = Math.round((used > 0 && state.meter.lastDate) ? used + _remainM3 : _remainM3);
       const projSm3 = projM3 * kFactor;
       const projKwh = Math.round(projSm3 * 10.64);
       const ratio = activeLimit > 0 ? (projSm3 / activeLimit) : 0;
@@ -5364,7 +5392,7 @@
       const uKwhEl = document.getElementById('meterUsedKwh');
       if (uKwhEl) uKwhEl.textContent = `~${fmtNum(usedKwh, 0)} kWh`;
       document.getElementById('meterDailyAvg').textContent = `${fmtNum(dailyAvg, 1)} m³`;
-      document.getElementById('meterProjM3').textContent = `${fmtNum(projM3, 0)} m³`;
+      document.getElementById('meterProjM3').textContent = (curr > prev && state.meter.lastDate) ? `${fmtNum(projM3, 0)} m³` : 'Sayaç gir';
       const pKwhEl = document.getElementById('meterProjKwh');
       if (pKwhEl) pKwhEl.textContent = `~${fmtNum(projKwh, 0)} kWh`;
       const mTariffEl = document.getElementById('meterTariffInfo');
@@ -5372,7 +5400,7 @@
         const mDec = state.tariffMode === 'wholesale' ? 3 : 2;
         const mTag = state.tariffMode === 'wholesale' ? 'Toptan' : state.tariffMode === 'exvat' ? 'KDV Hariç' : 'KDV Dahil';
         const locName = state.weather.locationName || info.name;
-        mTariffEl.textContent = `${locName} · ${info.company} — ${mTag}: ${fmtNum(k1Price, mDec)} TL/m³ · ${fmtNum(unitKwhK1, 3)} TL/kWh (K=${String(kFactor).replace('.', ',')})`;
+        mTariffEl.textContent = `${locName} · ${info.company} — ${mTag}: ${fmtNum(k1Price, mDec)} TL/m³ · ${fmtNum(unitKwhK1, 3)} TL/kWh (K=${String(kFactor).replace('.', ',')}) · fiyatlar Aralık 2026'da kontrol edildi`;
       }
       document.getElementById('meterProjBill').textContent = `${fmtNum(projBill, 0)} TL`;
       const mPriceEl = document.getElementById('meterProjPrice');
@@ -5393,8 +5421,7 @@
 
       bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
       let limitNote = '';
-      if (elapsedDays > daysInMonth) limitNote = `Son okuman ${elapsedDays} gün önce. Tahmin, günlük ortalamana göre bir aylık hesaplandı.`;
-      else if (usedSm3 > activeLimit) limitNote = 'Kademe 1 limitini aştın. Bu dönemin tüm tüketimi Kademe 2 fiyatından hesaplanır.';
+      if (usedSm3 > activeLimit) limitNote = 'Kademe 1 limitini aştın. Bu dönemin tüm tüketimi Kademe 2 fiyatından hesaplanır.';
       else if (elapsedDays < 3) limitNote = 'Limit tahmini için son faturadan itibaren en az 3 gün geçmeli.';
       else if (over) {
         const hit = new Date(startDt); hit.setDate(hit.getDate() + Math.ceil(activeLimit / (dailyAvg * kFactor)));
@@ -5428,16 +5455,6 @@
         advice.textContent = `Harika! Bu hızla Kademe 1 limitinin altında kalıyorsun. Kalan ${remainDays} günde ${fmtNum(Math.max(0, activeLimit - used), 0)} m³ güvenli payın var.`;
       }
       if (limitNote) advice.textContent = limitNote;
-      if (mTariffEl) mTariffEl.textContent += now.getFullYear() > 2026
-        ? ' · Fiyatlar eski olabilir, faturandan kontrol et.'
-        : ' · Fiyatlar elle girildi, kendiliğinden güncellenmez.';
-      if (!state.meter.lastDate || state.meter.prev === '' || state.meter.curr === '') {
-        ['meterUsedM3','meterUsedKwh','meterDailyAvg','meterProjM3','meterProjKwh','meterProjBill','meterProjPrice','meterPctText'].forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = '—'; });
-        badge.textContent = 'Bilgi bekleniyor';
-        document.getElementById('meterDaysText').textContent = '';
-        bar.style.width = '0%';
-        advice.textContent = 'Sayaç bilgini gir: son okuma tarihi, eski ve yeni sayaç değeri.';
-      }
     }
 
     // --- CITY DIRECTORY (81 İL) ---
@@ -6398,14 +6415,7 @@
       renderEnergyContext(rec);
       const _gm = window._comfortMode || 'home';
       const _gasRoom = rec.kombiRoom === null ? null : Math.max(_gm === 'away' ? 16 : 17, rec.kombiRoom + (_gm === 'away' ? -4 : _gm === 'sleep' ? -3 : 0));
-      // Aylık tahmin: anlık sıcaklık yerine önümüzdeki günlerin ortalaması
-      const _days = (state.weather.daily || []).map((d) => (d.max + d.min) / 2).filter(Number.isFinite);
-      const _avg = _days.length ? _days.reduce((a, b) => a + b, 0) / _days.length : temp;
-      const _room = _avg <= -2 ? 22 : _avg <= 7 ? 21 : _avg <= 14 ? 20.5 : _avg <= 19 ? 20 : null;
-      const _mRoom = _room === null ? null : Math.max(_gm === 'away' ? 16 : 17, _room + (_gm === 'away' ? -4 : _gm === 'sleep' ? -3 : 0));
-      const _ins = state.insulation === 'good' ? -3 : state.insulation === 'poor' ? 5 : 0;
-      const _w = _room === null ? 0 : (state.boilerType === 'conventional' ? Math.min(68, Math.max(50, Math.round(58 - 0.8 * _avg) + _ins)) : Math.min(70, Math.max(35, Math.round(55 - _avg) + _ins))) + (_gm === 'away' ? -8 : _gm === 'sleep' ? -5 : 0);
-      const botas = computeBotas(_avg, _mRoom, _w);
+      const botas = computeBotas(temp, _gasRoom, rec.kombiWater === 0 ? 0 : rec.kombiWater + (_gm === 'away' ? -8 : _gm === 'sleep' ? -5 : 0));
 
       // Hero
       const _hcEl = document.getElementById('heroCityName');
@@ -6845,7 +6855,6 @@
     async function checkDailyNotifications() {
       if (dailyNotificationBusy || document.hidden || !state.notif.enabled ||
           !('Notification' in window) || Notification.permission !== 'granted') return;
-      if (localStorage.getItem('hk_push_ok') === '1') return; // bildirimi sunucu gönderiyor
       const now = new Date();
       const date = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'),
         String(now.getDate()).padStart(2,'0')].join('-');
@@ -6921,10 +6930,10 @@
         }
       } finally { dailyNotificationBusy = false; }
     }
-    setInterval(checkDailyNotifications, 15000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDailyNotifications(); });
-    window.addEventListener('focus', checkDailyNotifications);
-    setTimeout(checkDailyNotifications, 1000);
+    
+    
+    
+    
     // --- INIT & EVENTS ---
     const qSel = document.getElementById('botasCityQuickSelect');
     ALL_81_LIST.forEach((c) => {
@@ -7328,6 +7337,30 @@
     document.getElementById('meterPrevVal').addEventListener('input', (e) => { state.meter.prev = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
     document.getElementById('meterCurrVal').addEventListener('input', (e) => { state.meter.curr = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
     document.getElementById('meterKFactor')?.addEventListener('input', (e) => { state.meter.kFactor = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
+    document.getElementById('meterUserWater')?.addEventListener('input', (e) => { state.meter.userWater = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); if (typeof renderAll === 'function') renderAll(); });
+    document.getElementById('meterLastAmount')?.addEventListener('input', (e) => { state.meter.lastAmount = e.target.value === '' ? '' : Number(e.target.value); saveMeter(); renderCalc(); });
+    document.getElementById('billPhotoBtn')?.addEventListener('click', () => document.getElementById('billPhotoInput')?.click());
+    document.getElementById('billPhotoInput')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0]; const fb = document.getElementById('billPhotoFeedback');
+      if (!file || !fb) return;
+      fb.classList.remove('hidden'); fb.textContent = 'Fotoğraf okunuyor, biraz sürebilir…';
+      try {
+        if (!window.Tesseract) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+        const { data } = await window.Tesseract.recognize(file, 'tur');
+        const text = (data?.text || '').replace(/\s+/g, ' ');
+        const num = (s) => s ? parseFloat(s.replace(/\./g, '').replace(',', '.')) : NaN;
+        let found = [];
+        const amt = text.match(/(?:tutar|ödenecek|toplam)[^0-9]{0,25}([0-9]{1,3}(?:\.[0-9]{3})*(?:,[0-9]{2})?)/i) || text.match(/([0-9]{1,3}(?:\.[0-9]{3})+,[0-9]{2})\s*(?:TL|₺)/i);
+        if (amt && num(amt[1]) > 50) { state.meter.lastAmount = num(amt[1]); found.push('tutar ' + amt[1] + ' TL'); }
+        const idx = text.match(/(?:son endeks|endeks|sayaç)[^0-9]{0,20}([0-9]{3,6})/i);
+        if (idx) { state.meter.prev = Number(idx[1]); found.push('sayaç ' + idx[1]); }
+        const dt = text.match(/([0-3][0-9])[.\/]([01][0-9])[.\/](20[0-9]{2})/);
+        if (dt) { state.meter.lastDate = dt[3] + '-' + dt[2] + '-' + dt[1]; found.push('tarih ' + dt[0]); }
+        saveMeter(); renderCalc();
+        fb.textContent = found.length ? ('Okundu: ' + found.join(' · ') + '. Doğru mu diye kontrol et.') : 'Fotoğraftan net okuyamadım, rakamları elle girmen gerekecek.';
+      } catch (_) { fb.textContent = 'Fotoğraf okunamadı (internet gerekli). Rakamları elle gir.'; }
+      e.target.value = '';
+    });
     document.getElementById('kFactorHelpBtn')?.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -7364,7 +7397,7 @@
       localNotifStatus(state.notif.enabled
         ? 'Uygulama açıkken seçilen saatlerde kontrol edilir. Kapalıyken sunucu zamanlaması gerekir.'
         : 'Bildirim izni verilmedi.');
-      if (state.notif.enabled) checkDailyNotifications();
+      
     });
     document.getElementById('notifMorningInput').addEventListener('change', (e) => { state.notif.morning = e.target.value; saveNotif(); });
     document.getElementById('notifEveningInput').addEventListener('change', (e) => { state.notif.evening = e.target.value; saveNotif(); });
@@ -7444,7 +7477,6 @@
           alertPrecip: state.notif.alertPrecip !== false,
           alertFreeze: state.notif.alertFreeze !== false,
           alertWind: state.notif.alertWind !== false,
-          alertWarm: state.notif.alertWarm !== false,
         };
         reg.active?.postMessage({ type: 'SAVE_PUSH_PREFS', prefs });
       } catch (_) {}
@@ -7499,24 +7531,21 @@
               precip: state.notif.alertPrecip !== false,
               freeze: state.notif.alertFreeze !== false,
               wind: state.notif.alertWind !== false,
-              warm_kombi: state.notif.alertWarm !== false,
             },
             tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul',
             city: state.weather.locationName || info.name,
-            lat: state.activeLat ?? info.lat,
-            lon: state.activeLon ?? info.lon,
+            lat: info.lat,
+            lon: info.lon,
             boilerType: state.boilerType,
             insulation: state.insulation,
           }),
         });
         if (!res.ok) throw new Error('Sunucu yanıtı: ' + res.status);
-        localStorage.setItem('hk_push_ok', state.notif.enabled ? '1' : '0');
         if (showFeedback) {
           setPushStatus('Bildirimler aktif. Günlük özet ve anlık hava uyarıları kaydedildi.');
         }
         return true;
       } catch (err) {
-        localStorage.removeItem('hk_push_ok');
         if (showFeedback) {
           const reason = err?.message ? ` (${err.message})` : '';
           setPushStatus(`Sunucuya ulaşılamadı${reason}. Cloudflare Worker tarafında CORS izninin açık olduğundan emin olun.`, true);
