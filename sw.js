@@ -1,29 +1,40 @@
 const PREFS_CACHE = 'hk-sw-prefs-v1';
 const PREFS_URL = '/__hk_push_prefs__';
+const APP_CACHE = 'hk-app-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((k) => k.startsWith('hk-app-') && k !== APP_CACHE)
+      .map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
 // İnternet varsa güncelini al, yoksa kayıtlı kopyayı göster
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
-  const isAsset = url.origin === self.location.origin || ['script', 'style', 'font'].includes(req.destination);
-  if (req.method !== 'GET' || !isAsset) return;
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return;
   event.respondWith((async () => {
-    const cache = await caches.open('hk-app-v1');
+    const cache = await caches.open(APP_CACHE);
     try {
       const res = await fetch(req);
-      if (res.ok || res.type === 'opaque') await cache.put(req, res.clone()).catch(() => {});
+      if (res.ok && res.type === 'basic') await cache.put(req, res.clone()).catch(() => {});
       return res;
     } catch (err) {
-      const hit = await cache.match(req);
+      const hit = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
       if (hit) return hit;
+      if (req.mode === 'navigate') {
+        const shell = await cache.match('./index.html') || await cache.match('./');
+        if (shell) return shell;
+      }
       throw err;
     }
   })());
@@ -48,7 +59,13 @@ async function getSavedPrefs() {
   try {
     const cache = await caches.open(PREFS_CACHE);
     const res = await cache.match(PREFS_URL);
-    if (res) return await res.json();
+    if (res) {
+      const p = await res.json();
+      if (p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)) &&
+          Math.abs(Number(p.lat)) <= 90 && Math.abs(Number(p.lon)) <= 180) {
+        return { ...p, lat: Number(p.lat), lon: Number(p.lon), city: String(p.city || 'Konumunuz').slice(0, 80) };
+      }
+    }
   } catch (_) {}
   return { city: 'Ankara', lat: 39.9334, lon: 32.8597, boilerType: 'condensing', insulation: 'medium' };
 }
@@ -185,10 +202,11 @@ self.addEventListener('push', (event) => {
     }
 
     if (payload?.title || payload?.body) {
-      await self.registration.showNotification(payload.title || 'Hava Durumu', {
-        body: payload.body || 'Güncel hava durumu ve kombi öneriniz hazır.',
-        tag: payload.tag || 'hk-weather-summary',
+      await self.registration.showNotification(String(payload.title || 'Hava Durumu').slice(0, 100), {
+        body: String(payload.body || 'Güncel hava durumu ve kombi öneriniz hazır.').slice(0, 300),
+        tag: String(payload.tag || 'hk-weather-summary').slice(0, 60),
         renotify: Boolean(payload.renotify),
+        data: { url: './' },
       });
       return;
     }
@@ -203,7 +221,7 @@ self.addEventListener('push', (event) => {
     let requireInteraction = false;
 
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${prefs.lat}&longitude=${prefs.lon}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,precipitation_probability&hourly=precipitation_probability,weather_code&daily=temperature_2m_min,temperature_2m_max&past_days=1&forecast_days=2&timezone=auto`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(prefs.lat)}&longitude=${encodeURIComponent(prefs.lon)}&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,precipitation_probability&hourly=precipitation_probability,weather_code&daily=temperature_2m_min,temperature_2m_max&past_days=1&forecast_days=2&timezone=auto`;
       const r = await fetch(url);
       if (r.ok) {
         const d = await r.json();
@@ -240,6 +258,7 @@ self.addEventListener('push', (event) => {
       tag,
       renotify,
       requireInteraction,
+      data: { url: './' },
     });
   })());
 });
@@ -249,6 +268,9 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of allClients) {
+      try {
+        if (new URL(client.url).origin !== self.location.origin) continue;
+      } catch (_) { continue; }
       if ('focus' in client) return client.focus();
     }
     if (self.clients.openWindow) return self.clients.openWindow('./');
